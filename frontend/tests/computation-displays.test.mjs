@@ -7,8 +7,8 @@ import ResultsEmbodiedSection from '../src/components/results/ResultsEmbodiedSec
 import ResultsOperationalSection from '../src/components/results/ResultsOperationalSection.vue';
 import ResultsFunctionalUnitSection from '../src/components/results/ResultsFunctionalUnitSection.vue';
 import MainLayout from '../src/layouts/MainLayout.vue';
-import { DatacenterDraftSchema } from '../src/models/Datacenter/schema.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
+import { DatacenterAnswersSchema } from '../src/models/Datacenter/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
 import { renderTables, renderInventoryDialog } from './helpers/render-tables.mjs';
 import { setupScope, validEnergy, validHardware } from './helpers/survey-fixtures.mjs';
 import en from '../src/i18n/en-GB/index.ts';
@@ -70,7 +70,7 @@ test('inventory statistics use rich translations and identify ignored hardware b
 
 test('derived inventory diagnostics surface in the detail form without treating exclusion as failure', async () => {
     const incomplete = await renderInventoryDialog({
-        row: HardwareItemDraftSchema.parse({
+        row: HardwareItemAnswersSchema.parse({
             ...validHardware(),
             quantity: null,
             memoryQuantity: null,
@@ -87,7 +87,7 @@ test('derived inventory diagnostics surface in the detail form without treating 
 
     // Second-hand rows are excluded from the embodied subtotal, not reported as failures.
     const excluded = await renderInventoryDialog({
-        row: HardwareItemDraftSchema.parse({ ...validHardware(), isSecondHand: true }),
+        row: HardwareItemAnswersSchema.parse({ ...validHardware(), isSecondHand: true }),
     });
     const embodied = excluded.computations[0].computation;
     assert.equal(embodied.success, 'success');
@@ -136,7 +136,7 @@ test('operational totals retain coverage labels and identify ignored datacenters
         setupStore(store) {
             setupReady(store);
             store.datacenters.push(
-                DatacenterDraftSchema.parse({
+                DatacenterAnswersSchema.parse({
                     id: 'unfinished',
                     generalInfo: { abbreviation: 'D', name: 'Draft' },
                 }),

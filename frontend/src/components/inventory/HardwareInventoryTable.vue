@@ -178,7 +178,10 @@ function confirmDeleteRow(row: HardwareItem): void {
         persistent: true,
     }).onOk(() => {
         const i = surveyData.hardware.findIndex((h) => h.id === row.id);
-        if (i >= 0) surveyData.hardware.splice(i, 1);
+        if (i >= 0) {
+            surveyData.hardware.splice(i, 1);
+            surveyData.autosave();
+        }
         dialog.value?.closeIfShowing(row.id);
     });
 }

@@ -11,6 +11,7 @@
 
                     <ZodValidatedTextInput
                         v-model="form.exportedBy"
+                        :autosave-on-blur="false"
                         :label="t('exportDialogExportedByLabel')"
                         :placeholder="t('exportDialogExportedByPlaceholder')"
                         :schema="ExportMetadataDraftSchema.shape.exportedBy"
@@ -22,6 +23,7 @@
 
                     <ZodValidatedTextInput
                         v-model="form.comment"
+                        :autosave-on-blur="false"
                         type="textarea"
                         :label="t('exportDialogCommentLabel')"
                         :placeholder="t('exportDialogCommentPlaceholder')"

@@ -162,7 +162,9 @@ function clearEnergy(dc: DatacenterDraft): void {
         }),
         cancel: true,
         persistent: true,
-    }).onOk(() => surveyData.clearDatacenterEnergy(dc.id));
+    }).onOk(() => {
+        if (surveyData.clearDatacenterEnergy(dc.id)) surveyData.autosave();
+    });
 }
 
 function openDialog(row: DatacenterDraft, mode: DialogMode = 'edit'): void {

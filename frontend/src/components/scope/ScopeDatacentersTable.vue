@@ -1,9 +1,10 @@
 <template>
     <q-btn
-        flat
+        color="primary"
         dense
         no-caps
-        class="q-mb-xs text-body2 text-weight-medium text-grey-9"
+        unelevated
+        class="q-mb-sm"
         :label="`+ ${t('scopeDcAdd')}`"
         @click="addDatacenter"
     />
@@ -134,6 +135,7 @@ const columns = computed<DatacenterColumn[]>(() => [
 
 function addDatacenter(): void {
     surveyData.addDatacenter();
+    surveyData.autosave();
 }
 
 function usedByCell(dc: DatacenterDraft): string {
@@ -166,7 +168,9 @@ function removeDatacenter(dc: DatacenterDraft): void {
         persistent: true,
     }).onOk(() => {
         const result = surveyData.removeDatacenter(dc.id);
-        if (!result.removed && result.reason === 'in_use') {
+        if (result.removed) {
+            surveyData.autosave();
+        } else if (result.reason === 'in_use') {
             showDeletionBlocked(name, result.usage.hardwareRowCount);
         }
     });

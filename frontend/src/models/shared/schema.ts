@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/** A numeric editor may hold an unanswered value or text that failed parsing. */
+export const EditorNumberSchema = z.union([z.number(), z.string(), z.null()]);
+
 /** Quasar clears numeric inputs to an empty string or null. */
 const emptyToUndefined = (value: unknown) => (value === '' || value === null ? undefined : value);
 

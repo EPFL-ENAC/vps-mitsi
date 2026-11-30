@@ -24,7 +24,7 @@ export function parseNumber(text: string): string | number {
     const cleaned = text.replaceAll(',', '').trim();
     if (cleaned === '') return '';
     const value = Number(cleaned);
-    return Number.isNaN(value) ? text : value;
+    return Number.isFinite(value) ? value : text;
 }
 
 /** Format kg CO₂-eq with two decimal places in the active locale. */

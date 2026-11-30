@@ -95,11 +95,15 @@ const items = computed(() =>
 
 function addItem(): void {
     surveyData.addBoundaryItem(props.kind);
+    surveyData.autosave();
 }
 
 function removeItem(id: string): void {
     const i = items.value.findIndex((item) => item.id === id);
-    if (i >= 0) items.value.splice(i, 1);
+    if (i >= 0) {
+        items.value.splice(i, 1);
+        surveyData.autosave();
+    }
 }
 </script>
 
