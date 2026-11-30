@@ -103,20 +103,29 @@ export default {
         },
     },
     // --- Scope page ---
+    scope: {
+        organizationName: 'Name of the organization',
+        assessors: 'People working on the evaluation',
+        serviceName: 'Name of the IT service',
+        function: 'Function',
+        functionalUnit: 'Functional unit',
+        lifespanYears: 'Service lifespan',
+        resourceTypeOther: 'Resource name',
+        usageDuration: 'Usage duration',
+        timeUnit: 'Time unit',
+        resourceCount: 'Resource count',
+        resourceType: 'Resource type',
+        manualFleetCount: 'Total fleet count',
+    },
     scopePageTitle: 'Scope of the assessment',
     scopeBlockFirstHint:
         'Complete this block first — it defines the datacenters and the functional unit the rest of the assessment refers to.',
     // General (report-only zone)
     scopeGeneralTitle: 'General',
-    scopeOrganizationLabel: 'Name of the organization',
-    scopeAssessorsLabel: 'People working on the evaluation',
-    scopeServiceNameLabel: 'Name of the IT service',
     scopeServiceNameTooltip: 'For example: HPC service',
     // Function
     scopeFunctionTitle: 'Function',
-    scopeFunctionLabel: 'Function',
     scopeFunctionTooltip: 'For example: Computing service using GPU nodes (H100)',
-    scopeFunctionalUnitLabel: 'Functional unit',
     scopeFuBefore: 'Usage of',
     scopeFuMiddle: 'of the service with',
     scopeFuSentence: 'Usage of {duration} {unit} of the service with {count} {type}',
@@ -134,7 +143,6 @@ export default {
         RAM: 'RAM',
         Other: 'Other',
     },
-    scopeFuResourceTypeOtherPlaceholder: 'Resource name',
     scopeFuResourceTypeOtherTooltip: 'e.g. sessions — the custom resource of one usage',
     scopeFuManualFleetCountTooltip:
         'Total quantity of this resource active across the entire infrastructure',
@@ -189,7 +197,6 @@ export default {
     scopeBndDelete: 'Delete',
     // Lifespan
     scopeLifespanTitle: 'Lifespan',
-    scopeLifespanLabel: 'Service lifespan',
     scopeLifespanYears: 'years',
     // --- Hardware inventory page ---
     inventoryPageTitle: 'Embodied emissions — hardware inventory',
@@ -290,8 +297,6 @@ export default {
     energyNoDatacentersHint: 'No datacenters defined yet — add them in the “Scope” block first.',
     // Usage monitoring period
     energyMonitorTitle: 'Usage monitoring period',
-    energyMonitorUnitLabel: 'Unit',
-    energyMonitorValueLabel: 'Period value',
     energyMonitorCommentLabel: 'Comment',
     energyMonitorUnit_day: 'day',
     energyMonitorUnit_week: 'week',
@@ -302,6 +307,8 @@ export default {
     energyDcColumnsTooltip:
         'Per datacenter, record the grid carbon intensity (gCO₂/kWh), the optional PUE, and the electricity consumed (kWh) over the monitoring period. Clear resets the energy information and keeps the datacenter in the table.',
     energyColumns: {
+        unit: 'Unit',
+        value: 'Period value',
         datacenter: 'Datacenter',
         comment: 'Datacenter comment',
         location: 'Location',

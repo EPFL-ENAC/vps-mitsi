@@ -1,9 +1,10 @@
 <template>
     <q-btn
-        flat
+        color="primary"
         dense
         no-caps
-        class="q-mb-xs text-body2 text-weight-medium text-grey-9"
+        unelevated
+        class="q-mb-sm"
         :label="`+ ${t('scopeDcAdd')}`"
         @click="addDatacenter"
     />
