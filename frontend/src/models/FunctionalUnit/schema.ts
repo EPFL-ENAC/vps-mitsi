@@ -1,29 +1,44 @@
 import { z } from 'zod';
 import { TimeUnitSchema } from 'src/models/TimeUnit/schema';
-import { draftField, draftNumber, optionalNumber } from 'src/models/shared/schema';
+import {
+    EditorNumberSchema,
+    draftField,
+    draftNumber,
+    optionalNumber,
+} from 'src/models/shared/schema';
 
 export const ResourceTypeSchema = z.enum(['CPU', 'GPU', 'Disk', 'RAM', 'Other']);
 export type ResourceType = z.infer<typeof ResourceTypeSchema>;
 
 /** The functional unit is built as a fill-in-the-blank sentence. */
-export const BaseFunctionalUnitSchema = z.object({
+export const FunctionalUnitShapeSchema = z.object({
+    timeUnit: z.string(),
+    usageDuration: EditorNumberSchema,
+    resourceCount: EditorNumberSchema,
+    resourceType: z.string(),
+    /** Custom resource name when resourceType is 'Other'. */
+    resourceTypeOther: z.string().optional(),
+    /** Total fleet active in service stated manually for 'Other'. */
+    manualFleetCount: EditorNumberSchema.optional(),
+});
+
+const ManualFleetCountSchema = z.number().int().positive();
+
+export const BaseFunctionalUnitSchema = FunctionalUnitShapeSchema.extend({
     timeUnit: TimeUnitSchema,
     usageDuration: z.number().positive(),
     resourceCount: z.number().int().min(1),
     resourceType: ResourceTypeSchema,
-    /** Custom resource name when resourceType is 'Other'. */
-    resourceTypeOther: z.string().optional(),
-    /** Total fleet active in service stated manually for 'Other'. */
-    manualFleetCount: optionalNumber(z.number().int().positive()),
+    manualFleetCount: optionalNumber(ManualFleetCountSchema),
 });
 
-export const FunctionalUnitDraftSchema = BaseFunctionalUnitSchema.extend({
+export const FunctionalUnitAnswersSchema = BaseFunctionalUnitSchema.extend({
     timeUnit: draftField(BaseFunctionalUnitSchema.shape.timeUnit, 'hour'),
     usageDuration: draftNumber(BaseFunctionalUnitSchema.shape.usageDuration),
     resourceCount: draftNumber(BaseFunctionalUnitSchema.shape.resourceCount),
     resourceType: ResourceTypeSchema.or(z.literal('')).default(''),
     resourceTypeOther: draftField(BaseFunctionalUnitSchema.shape.resourceTypeOther, ''),
-    manualFleetCount: draftNumber(z.number().int().positive()),
+    manualFleetCount: draftNumber(ManualFleetCountSchema),
 });
 
 /**
@@ -36,4 +51,4 @@ export const FunctionalUnitSchema = BaseFunctionalUnitSchema.refine(
         (Boolean(fu.resourceTypeOther?.trim()) && fu.manualFleetCount != null),
 );
 
-export type FunctionalUnit = z.infer<typeof FunctionalUnitDraftSchema>;
+export type FunctionalUnit = z.output<typeof FunctionalUnitShapeSchema>;

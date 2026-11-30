@@ -55,8 +55,10 @@ import AssessmentSection from 'src/components/AssessmentSection.vue';
 import EnergyMonitoringPeriodForm from 'src/components/energy/EnergyMonitoringPeriodForm.vue';
 import EnergyDatacentersTable from 'src/components/energy/EnergyDatacentersTable.vue';
 import { useAssessmentQueryFocus } from 'src/composables/useAssessmentQueryFocus';
+import { onBeforeRouteLeave } from 'vue-router';
 
 const surveyData = useSurveyDataStore();
+onBeforeRouteLeave(() => surveyData.autosave());
 const table = useTemplateRef<InstanceType<typeof EnergyDatacentersTable>>('table');
 const { registerSection, clearRowSelection } = useAssessmentQueryFocus((rowId, field) =>
     table.value?.showAndFocus(rowId, field),

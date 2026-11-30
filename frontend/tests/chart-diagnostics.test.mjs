@@ -6,8 +6,8 @@ import ResultsEmbodiedSection from '../src/components/results/ResultsEmbodiedSec
 import ResultsOperationalSection from '../src/components/results/ResultsOperationalSection.vue';
 import ResultsTotalSection from '../src/components/results/ResultsTotalSection.vue';
 import TotalSplitPieChart from '../src/components/results/TotalSplitPieChart.vue';
-import { DatacenterDraftSchema } from '../src/models/Datacenter/schema.ts';
-import { UnderlyingServiceDraftSchema } from '../src/models/UnderlyingService/schema.ts';
+import { DatacenterAnswersSchema } from '../src/models/Datacenter/schema.ts';
+import { UnderlyingServiceAnswersSchema } from '../src/models/UnderlyingService/schema.ts';
 import { ComputationResult } from '../src/utils/computation.ts';
 import { BLUE_SCALE, RED_SCALE } from '../src/utils/charts.ts';
 import { useSurveyResultsStore } from '../src/stores/surveyResults.ts';
@@ -61,7 +61,7 @@ function setupSources(
     Object.assign(readyDatacenter.energy, validEnergy());
     readyDatacenter.energy.carbonIntensity = 1000;
     readyDatacenter.energy.energyConsumption = value * 10;
-    const draftDatacenter = DatacenterDraftSchema.parse({
+    const draftDatacenter = DatacenterAnswersSchema.parse({
         id: 'draft-dc',
         generalInfo: { abbreviation: 'D', name: 'Draft datacenter' },
     });
@@ -209,12 +209,12 @@ test('datacenter treemap sorts emissions into equal-width bands with correct sha
         setupStore(store) {
             setupSources(store);
             store.datacenters = [
-                DatacenterDraftSchema.parse({
+                DatacenterAnswersSchema.parse({
                     id: 'smaller',
                     generalInfo: { abbreviation: 'S', name: 'Smaller' },
                     energy: validEnergy({ carbonIntensity: 1000, energyConsumption: 25 }),
                 }),
-                DatacenterDraftSchema.parse({
+                DatacenterAnswersSchema.parse({
                     id: 'larger',
                     generalInfo: { abbreviation: 'L', name: 'Larger' },
                     energy: validEnergy({ carbonIntensity: 1000, energyConsumption: 75 }),
@@ -388,7 +388,7 @@ test('split title ignores underlying-service diagnostics and successful zero val
         setupStore(store) {
             setupSources(store, 'success', 'success', 0);
             store.includeUnderlyingServices = true;
-            store.underlyingServices = [UnderlyingServiceDraftSchema.parse({})];
+            store.underlyingServices = [UnderlyingServiceAnswersSchema.parse({})];
         },
     });
     assert.equal(result.results.totalLifespanEmissionsKg.success, 'partial');

@@ -20,6 +20,7 @@
                             <ZodValidatedTextInput
                                 v-if="row.category === 'other'"
                                 v-model="row.categoryOther"
+                                :autosave-on-blur="false"
                                 :schema="HardwareItemSchema.shape.categoryOther"
                                 :label="$t('inventoryColumns.categoryOther')"
                                 :data-row-id="row.id"
@@ -44,6 +45,7 @@
                             <ZodValidatedSelect
                                 v-else
                                 v-model="row.category"
+                                :autosave-on-blur="false"
                                 :schema="HardwareItemSchema.shape.category"
                                 :options="categoryOptions"
                                 :label="$t('inventoryColumns.category')"

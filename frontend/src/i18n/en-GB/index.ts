@@ -24,14 +24,13 @@ export default {
     welcomeStepInventory: 'Hardware inventory',
     welcomeStepEnergy: 'Energy consumption',
     welcomeFootnote:
-        'Your draft is stored only in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
+        'Your draft is automatically saved in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
     // --- Main layout (header, nav rail, footer) ---
     mainMenuAriaLabel: 'Menu',
     mainLogoAlt: 'EPFL',
     mainBrand: 'MITSI',
     mainTagline: 'IT service carbon impact assessment',
-    mainSaveFailed:
-        'Could not save the assessment. Check invalid fields and available browser storage, then try again.',
+    mainSaveFailed: 'Could not save the draft in this browser. Try saving again.',
     mainSave: 'Save',
     mainExport: 'Export',
     mainExportSuccess: 'File successfully downloaded.',
@@ -82,6 +81,8 @@ export default {
     mainFooterPerFu: 'Per functional unit: {value}',
     mainFooterSavedAt: 'Last saved: {dateTime}',
     mainFooterNeverSaved: 'Never saved',
+    mainFooterSaveFailed: 'Draft save failed. Use Save to retry.',
+    mainFooterDraftUnreadable: 'Could not restore the stored draft. Save to replace it.',
     mainFooterExportedAt: 'Exported {timeAgo}',
     mainTimeAgoJustNow: 'just now',
     mainTimeAgoMinutes: '{n} min ago',

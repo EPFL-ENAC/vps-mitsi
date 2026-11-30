@@ -17,9 +17,9 @@ make run-frontend
 
 Open the URL printed by Quasar, normally <http://localhost:9000>.
 
-Assessments are saved in this browser's local storage using **Save**. The store also
-supports versioned JSON import/export for backups and transfers; drafts are not
-sent to a backend.
+Assessment edits are saved automatically in this browser's local storage. **Save**
+writes the current draft immediately. The app also supports versioned JSON import
+and export for backups and transfers.
 
 ## Checks and builds
 

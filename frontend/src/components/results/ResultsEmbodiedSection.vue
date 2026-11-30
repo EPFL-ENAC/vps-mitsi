@@ -2,9 +2,10 @@
     <div class="results-embodied-wrapper">
         <div v-if="showToggle" class="row items-center q-mb-md">
             <q-toggle
-                v-model="surveyData.includeSecondHandEmbodied"
+                :model-value="surveyData.includeSecondHandEmbodied"
                 :label="$t('resultsSecondHandToggle')"
                 color="primary"
+                @update:model-value="setIncludeSecondHandEmbodied"
             />
         </div>
 
@@ -213,6 +214,11 @@ withDefaults(
 );
 
 const { t } = useI18n();
+
+function setIncludeSecondHandEmbodied(value: boolean): void {
+    surveyData.includeSecondHandEmbodied = value;
+    surveyData.autosave();
+}
 
 /** Custom categories display the user-typed name, standard ones their translation. */
 function groupLabel(group: EmbodiedGroup): string {

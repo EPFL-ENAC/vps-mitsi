@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { QInput, type ValidationRule } from 'quasar';
 import type { z } from 'zod';
 import { useValidation, isSchemaRequired } from 'src/composables/useValidation';
+import { useSurveyDataStore } from 'src/stores/surveyData';
 import { numberInputAttributes } from 'src/utils/number-input';
 import { formatNumber, parseNumber } from 'src/utils/format';
 
@@ -16,10 +17,17 @@ const props = withDefaults(
         label?: string | undefined;
         rules?: ValidationRule[] | undefined;
         required?: boolean | undefined;
+        autosaveOnBlur?: boolean;
         /** Shows comma thousands separators while idle, raw digits while editing. */
         formatThousands?: boolean | undefined;
     }>(),
-    { label: undefined, rules: undefined, required: undefined, formatThousands: false },
+    {
+        label: undefined,
+        rules: undefined,
+        required: undefined,
+        autosaveOnBlur: true,
+        formatThousands: false,
+    },
 );
 
 const model = defineModel<string | number | null | undefined>({
@@ -34,6 +42,7 @@ const model = defineModel<string | number | null | undefined>({
 });
 const input = ref<QInput>();
 const editText = ref<string | null>(null);
+const surveyData = useSurveyDataStore();
 const { toValidationRule } = useValidation();
 
 const isRequired = computed(() => props.required ?? isSchemaRequired(props.schema));
@@ -71,6 +80,11 @@ function onFocus(): void {
     if (props.formatThousands) editText.value = String(model.value ?? '');
 }
 
+function onBlur(): void {
+    editText.value = null;
+    if (props.autosaveOnBlur) surveyData.autosave();
+}
+
 function onUpdate(value: string | number | null): void {
     if (editText.value !== null) editText.value = String(value ?? '');
     model.value = parseInputValue(value);
@@ -87,7 +101,7 @@ defineExpose({ input });
         :label="props.label"
         :model-value="displayValue"
         :rules="rules"
-        @blur="editText = null"
+        @blur="onBlur"
         @focus="onFocus"
         @update:model-value="onUpdate"
     >

@@ -9,7 +9,10 @@ import {
     renderEnergyDialogShell,
     renderDialogContent,
 } from './helpers/render-tables.mjs';
-import { DatacenterDraftSchema, DatacenterEnergySchema } from '../src/models/Datacenter/schema.ts';
+import {
+    DatacenterAnswersSchema,
+    DatacenterEnergySchema,
+} from '../src/models/Datacenter/schema.ts';
 import { formatNumber } from '../src/utils/format.ts';
 import en from '../src/i18n/en-GB/index.ts';
 
@@ -17,7 +20,7 @@ const backPath = `d="${symRoundedArrowBack.split('|')[0]}"`;
 const closePath = `d="${symRoundedClose.split('|')[0]}"`;
 
 const datacenter = (overrides = {}) =>
-    DatacenterDraftSchema.parse({
+    DatacenterAnswersSchema.parse({
         id: 'dc-1',
         generalInfo: { name: 'Main datacenter', abbreviation: 'DC' },
         ...overrides,

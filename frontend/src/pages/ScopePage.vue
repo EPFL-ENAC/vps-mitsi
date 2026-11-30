@@ -232,6 +232,7 @@ import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';
 import { isSchemaRequired } from 'src/composables/useValidation';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 
 import ScopeDatacentersTable from 'src/components/scope/ScopeDatacentersTable.vue';
 import ScopeBoundaryItemsTable from 'src/components/scope/ScopeBoundaryItemsTable.vue';
@@ -242,6 +243,7 @@ import { normalizeKey } from 'src/utils/format';
 import { useAssessmentQueryFocus } from 'src/composables/useAssessmentQueryFocus';
 
 const surveyData = useSurveyDataStore();
+onBeforeRouteLeave(() => surveyData.autosave());
 
 const { registerSection } = useAssessmentQueryFocus();
 

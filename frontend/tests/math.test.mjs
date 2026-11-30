@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sum } from '../src/utils/math.ts';
 import { rowSubtotal } from '../src/models/HardwareItem/computations.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
 import {
     calculatePeriodEmissions,
     calculateDatacenterOperational,
     pueInclusion,
 } from '../src/models/Datacenter/computations.ts';
-import { DatacenterDraftSchema, DatacenterSchema } from '../src/models/Datacenter/schema.ts';
+import { DatacenterAnswersSchema, DatacenterSchema } from '../src/models/Datacenter/schema.ts';
 import { TimeUnitSchema } from '../src/models/TimeUnit/schema.ts';
 import { timeUnitsPerYear } from '../src/models/TimeUnit/utils.ts';
 import { validEnergy } from './helpers/survey-fixtures.mjs';
@@ -29,7 +29,7 @@ test('measured energy emissions depend only on local energy fields', () => {
 });
 
 test('one trusted datacenter produces operational emissions without changing its inputs', () => {
-    const draft = DatacenterDraftSchema.parse({
+    const draft = DatacenterAnswersSchema.parse({
         id: 'dc',
         generalInfo: { name: 'Datacenter', abbreviation: 'DC' },
         energy: validEnergy({ energyConsumption: 100, carbonIntensity: 500, pue: 1.5 }),
@@ -59,7 +59,7 @@ test('trusted datacenter calculations preserve optional PUE and valid zero measu
         [{ carbonIntensity: 0 }, { status: 'omitted' }, 0],
         [{ energyConsumption: 0 }, { status: 'omitted' }, 0],
     ]) {
-        const draft = DatacenterDraftSchema.parse({
+        const draft = DatacenterAnswersSchema.parse({
             id: 'dc',
             generalInfo: { name: 'Datacenter', abbreviation: 'DC' },
             energy: validEnergy({ carbonIntensity: 500, energyConsumption: 100, ...patch }),
@@ -77,13 +77,16 @@ test('trusted datacenter calculations preserve optional PUE and valid zero measu
 test('inventory subtotals use per-item impacts without changing the input', () => {
     const hardware = [
         Object.freeze(
-            HardwareItemDraftSchema.parse({
+            HardwareItemAnswersSchema.parse({
                 quantity: 44,
                 impactManufacturingDistributionEol: 100,
             }),
         ),
         Object.freeze(
-            HardwareItemDraftSchema.parse({ quantity: 2, impactManufacturingDistributionEol: 200 }),
+            HardwareItemAnswersSchema.parse({
+                quantity: 2,
+                impactManufacturingDistributionEol: 200,
+            }),
         ),
     ];
     assert.equal(sum(hardware.map(rowSubtotal)), 4800);

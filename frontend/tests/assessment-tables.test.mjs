@@ -10,12 +10,12 @@ import ResultsTotalSection from '../src/components/results/ResultsTotalSection.v
 import ResultsFunctionalUnitSection from '../src/components/results/ResultsFunctionalUnitSection.vue';
 import ReportPreviewPage from '../src/pages/ReportPreviewPage.vue';
 import ScopePage from '../src/pages/ScopePage.vue';
-import { ScopeDraftSchema, BoundaryItemDraftSchema } from '../src/models/Scope/schema.ts';
+import { ScopeAnswersSchema, BoundaryItemAnswersSchema } from '../src/models/Scope/schema.ts';
 import {
-    DatacenterDraftSchema,
+    DatacenterAnswersSchema,
     DatacenterGeneralInfoSchema,
 } from '../src/models/Datacenter/schema.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
 import { ResourceTypeSchema } from '../src/models/FunctionalUnit/schema.ts';
 import en from '../src/i18n/en-GB/index.ts';
 import { renderTables, renderInventoryDialog } from './helpers/render-tables.mjs';
@@ -24,7 +24,7 @@ import { setupScope, validEnergy, validHardware } from './helpers/survey-fixture
 const text = (html) => html.replace(/<[^>]*>/g, '');
 
 const datacenter = () =>
-    DatacenterDraftSchema.parse({
+    DatacenterAnswersSchema.parse({
         id: 'dc-1',
         generalInfo: { abbreviation: 'DC', name: 'Test datacenter' },
     });
@@ -77,7 +77,7 @@ test('scope deletion still blocks referenced datacenters and confirms unreferenc
     const used = await renderTables(ScopeDatacentersTable, {
         setupStore(store) {
             store.datacenters = [datacenter()];
-            store.hardware = [HardwareItemDraftSchema.parse({ id: 'h1', datacenterId: 'dc-1' })];
+            store.hardware = [HardwareItemAnswersSchema.parse({ id: 'h1', datacenterId: 'dc-1' })];
         },
     });
     assert.match(used.html, /1 inventory row/);
@@ -102,7 +102,7 @@ test('boundary rows render sentence inputs and edit selected collection only', a
         const result = await renderTables(ScopeBoundaryItemsTable, {
             props: { kind },
             setupStore(store) {
-                store.scope[`${kind}Items`] = [BoundaryItemDraftSchema.parse({ id: 'b1' })];
+                store.scope[`${kind}Items`] = [BoundaryItemAnswersSchema.parse({ id: 'b1' })];
             },
         });
         const { prefix, add } = en.scopeBoundary[kind];
@@ -149,7 +149,7 @@ test('energy summary table is a compact master list; clear requires confirmation
     const result = await renderTables(EnergyDatacentersTable, {
         setupStore(store) {
             store.datacenters = [
-                DatacenterDraftSchema.parse({
+                DatacenterAnswersSchema.parse({
                     id: 'dc-1',
                     generalInfo: { abbreviation: 'DC', name: 'Test datacenter' },
                     energy: validEnergy({
@@ -229,7 +229,7 @@ test('results preserve translated report headers, excluded totals and missing op
         setupStore(store) {
             store.datacenters = [datacenter()];
             store.hardware = [
-                HardwareItemDraftSchema.parse({
+                HardwareItemAnswersSchema.parse({
                     id: 'h1',
                     name: 'Reused server',
                     quantity: 2,
@@ -268,12 +268,12 @@ test('embodied results render the available partial total while retaining unfini
     const result = await renderTables(ResultsEmbodiedSection, {
         setupStore(store) {
             store.hardware = [
-                HardwareItemDraftSchema.parse({
+                HardwareItemAnswersSchema.parse({
                     id: 'valid',
                     quantity: 2,
                     impactManufacturingDistributionEol: 12,
                 }),
-                HardwareItemDraftSchema.parse({ id: 'unfinished' }),
+                HardwareItemAnswersSchema.parse({ id: 'unfinished' }),
             ];
         },
     });
@@ -295,7 +295,7 @@ test('embodied results render the available partial total while retaining unfini
 });
 
 test('select and toggle edits write through to the store', async () => {
-    const row = HardwareItemDraftSchema.parse({ id: 'h1' });
+    const row = HardwareItemAnswersSchema.parse({ id: 'h1' });
     const inventory = await renderInventoryDialog({
         row,
         datacenters: [datacenter()],
@@ -325,7 +325,7 @@ test('results and report share partial totals, PUE labels, functional units and 
     for (const component of [ResultsPage, ReportPreviewPage]) {
         const result = await renderTables(component, {
             setupStore(store) {
-                store.scope = ScopeDraftSchema.parse({
+                store.scope = ScopeAnswersSchema.parse({
                     organizationName: 'EPFL',
                     assessors: 'Assessor',
                     serviceName: 'Research service',
@@ -341,7 +341,7 @@ test('results and report share partial totals, PUE labels, functional units and 
                 store.monitoringPeriod.unit = 'year';
                 store.monitoringPeriod.value = 1;
                 store.datacenters = [
-                    DatacenterDraftSchema.parse({
+                    DatacenterAnswersSchema.parse({
                         id: 'ready',
                         generalInfo: { name: 'Ready', abbreviation: 'R' },
                         energy: validEnergy({
@@ -350,7 +350,7 @@ test('results and report share partial totals, PUE labels, functional units and 
                             pue: 1.5,
                         }),
                     }),
-                    DatacenterDraftSchema.parse({
+                    DatacenterAnswersSchema.parse({
                         id: 'draft',
                         generalInfo: { name: 'Draft', abbreviation: 'D' },
                     }),

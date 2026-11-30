@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { QInput, type ValidationRule } from 'quasar';
 import type { z } from 'zod';
 import { useValidation, isSchemaRequired } from 'src/composables/useValidation';
+import { useSurveyDataStore } from 'src/stores/surveyData';
 
 defineOptions({ inheritAttrs: false });
 
@@ -14,16 +15,22 @@ const props = withDefaults(
         label?: string | undefined;
         rules?: ValidationRule[] | undefined;
         required?: boolean | undefined;
+        autosaveOnBlur?: boolean;
     }>(),
-    { label: undefined, rules: undefined, required: undefined },
+    { label: undefined, rules: undefined, required: undefined, autosaveOnBlur: true },
 );
 
 const model = defineModel<string | number | null | undefined>({ required: true });
 const input = ref<QInput>();
+const surveyData = useSurveyDataStore();
 const { toValidationRule } = useValidation();
 
 const isRequired = computed(() => props.required ?? isSchemaRequired(props.schema));
 const rules = computed(() => [toValidationRule(props.schema), ...(props.rules ?? [])]);
+
+function onBlur(): void {
+    if (props.autosaveOnBlur) surveyData.autosave();
+}
 
 defineExpose({ input });
 </script>
@@ -36,6 +43,7 @@ defineExpose({ input });
         :class="{ 'zod-required': isRequired }"
         :label="props.label"
         :rules="rules"
+        @blur="onBlur"
     >
         <template v-for="(_, name) in $slots" #[name]="slotProps">
             <slot :name="name" v-bind="slotProps ?? {}" />
