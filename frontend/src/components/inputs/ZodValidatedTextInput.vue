@@ -28,7 +28,7 @@ const { toValidationRule } = useValidation();
 const isRequired = computed(() => props.required ?? isSchemaRequired(props.schema));
 const rules = computed(() => [toValidationRule(props.schema), ...(props.rules ?? [])]);
 
-function onBlur(): void {
+function requestAutosaveOnBlur(): void {
     if (props.autosaveOnBlur) surveyData.autosave();
 }
 
@@ -43,7 +43,7 @@ defineExpose({ input });
         :class="{ 'zod-required': isRequired }"
         :label="props.label"
         :rules="rules"
-        @blur="onBlur"
+        @blur="requestAutosaveOnBlur"
     >
         <template v-for="(_, name) in $slots" #[name]="slotProps">
             <slot :name="name" v-bind="slotProps ?? {}" />
