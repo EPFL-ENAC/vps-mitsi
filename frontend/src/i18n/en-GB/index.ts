@@ -291,7 +291,7 @@ export default {
     // Usage monitoring period
     energyMonitorTitle: 'Usage monitoring period',
     energyMonitorUnitLabel: 'Unit',
-    energyMonitorValueLabel: 'Period value',
+    energyMonitorValueLabel: 'Number of unit',
     energyMonitorCommentLabel: 'Comment',
     energyMonitorUnit_day: 'day',
     energyMonitorUnit_week: 'week',

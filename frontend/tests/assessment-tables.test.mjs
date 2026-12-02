@@ -310,7 +310,10 @@ test('select and toggle edits write through to the store', async () => {
     );
 
     const period = await renderTables(EnergyMonitoringPeriodForm);
-    period.selects[0].$emit('update:modelValue', 'week');
+    // Target the unit select by field so the grid order can change freely.
+    period.selects
+        .find((control) => control.$attrs['data-field'] === 'unit')
+        .$emit('update:modelValue', 'week');
     assert.equal(period.store.monitoringPeriod.unit, 'week');
 
     const scope = await renderTables(ScopePage);
