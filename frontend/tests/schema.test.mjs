@@ -126,7 +126,6 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         quantity: null,
         datacenterId: '',
         isSecondHand: false,
-        impactManufacturing: null,
         impactManufacturingDistributionEol: null,
         cpuQuantity: null,
         memoryQuantity: null,
@@ -257,9 +256,9 @@ test('cleared numeric drafts normalize; optional PUE stays optional during valid
         assert.equal(DatacenterEnergySchema.shape.pue.safeParse(empty).success, true);
         assert.equal(
             HardwareItemDraftSchema.parse({ impactManufacturing: empty }).impactManufacturing,
-            null,
+            undefined,
         );
-        assert.equal(HardwareItemSchema.shape.impactManufacturing.safeParse(empty).success, false);
+        assert.equal(HardwareItemSchema.shape.impactManufacturing.safeParse(empty).success, true);
     }
 });
 

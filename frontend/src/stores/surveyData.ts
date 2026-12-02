@@ -304,9 +304,9 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
 
     /** Appends a blank hardware row and returns it so the caller can open it. */
     function addHardwareItem(): HardwareItem {
-        const item = HardwareItemDraftSchema.parse({ id: crypto.randomUUID() });
-        hardware.value.push(item);
-        return item;
+        hardware.value.push(HardwareItemDraftSchema.parse({ id: crypto.randomUUID() }));
+        // Return the reactive row, not the raw literal: edits must reach the store.
+        return hardware.value[hardware.value.length - 1] as HardwareItem;
     }
 
     /** Creates a blank included/excluded boundary row (fresh uuid). */

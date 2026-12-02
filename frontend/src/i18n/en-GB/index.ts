@@ -199,7 +199,7 @@ export default {
     inventoryWarningBar:
         '{n} rows are missing a mandatory value. Missing measurements are shown as unavailable; affected totals remain unavailable until the required values are supplied.',
     inventoryFooter: 'Total embodied — {n} second-hand element(s) excluded',
-    inventoryAddRow: '+ Add row',
+    inventoryAddRow: '+ Add hardware',
     inventoryDeleteRow: 'Delete',
     inventoryViewRow: 'View',
     inventoryEditRow: 'Edit',
@@ -212,6 +212,7 @@ export default {
     inventoryModeReadonly: 'Read-only',
     inventoryModeEditing: 'Editing',
     inventoryDialogUntitledItem: 'Untitled {category}',
+    inventoryDialogSave: 'Save and close',
     inventoryGroups: {
         general: 'General',
         impact: 'Impact (∑)',
@@ -252,7 +253,7 @@ export default {
         storageSize: 'Storage – size (GB)',
         storageTotal: 'Storage – total (GB)',
         storageTechnology: 'Storage technology',
-        storageCasing: 'Storage casing (inch)',
+        storageCasing: 'Storage casing',
         // GPU columns
         gpuName: 'GPU – name',
         gpuQuantity: 'GPU – quantity (nb)',

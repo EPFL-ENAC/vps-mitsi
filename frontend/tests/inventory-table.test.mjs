@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { h } from 'vue';
 import { symRoundedArrowBack, symRoundedClose } from '@quasar/extras/material-symbols-rounded';
 import {
     renderInventoryTable,
     renderInventoryDialog,
     renderInventoryDialogShell,
     renderDialogContent,
+    renderTables,
 } from './helpers/render-tables.mjs';
 import { DatacenterDraftSchema } from '../src/models/Datacenter/schema.ts';
 import { HardwareItemDraftSchema, HardwareItemSchema } from '../src/models/HardwareItem/schema.ts';
@@ -94,14 +96,14 @@ test('detail dialog shell exposes the unified header, title context and mode bad
     assert.ok(readHtml.includes(en.inventoryModeReadonly));
     assert.ok(readHtml.includes(closePath));
     assert.ok(!readHtml.includes(en.commonCancel));
-    assert.ok(!readHtml.includes(en.commonSave));
+    assert.ok(!readHtml.includes(en.inventoryDialogSave));
 
     const editShell = await renderInventoryDialogShell({ row });
     const editHtml = await renderDialogContent(editShell);
     assert.ok(!editHtml.includes(backPath));
     assert.ok(editHtml.includes(en.inventoryModeEditing));
     assert.ok(editHtml.includes(en.commonCancel));
-    assert.ok(editHtml.includes(en.commonSave));
+    assert.ok(editHtml.includes(en.inventoryDialogSave));
     assert.ok(!editHtml.includes(closePath));
 
     const untitled = await renderInventoryDialogShell({
@@ -112,7 +114,7 @@ test('detail dialog shell exposes the unified header, title context and mode bad
 });
 
 test('detail form renders every group and field with deep-link attributes', async () => {
-    const row = HardwareItemDraftSchema.parse({ id: 'h1', name: 'Server' });
+    const row = HardwareItemDraftSchema.parse({ id: 'h1', name: 'Server', storageType: 'SSD' });
     const { html, inputs, selects, toggles } = await renderInventoryDialog({
         row,
         datacenters: [datacenter()],
@@ -265,4 +267,87 @@ test('enum and datacenter options come from the schema and the store', async () 
     assert.deepEqual(datacenterSelect.$props.options, [
         { label: 'DC — Main datacenter', value: 'dc-1' },
     ]);
+});
+
+test('storage technology appears for SSDs only and clears when the type changes', async () => {
+    const row = HardwareItemDraftSchema.parse({ id: 'h1', storageType: 'SSD' });
+    row.storageTechnology = 'TLC';
+    const { selects } = await renderInventoryDialog({ row, datacenters: [datacenter()] });
+    const field = (control) => control.$attrs['data-field'] === 'storageTechnology';
+    const technology = selects.find(field);
+    assert.ok(technology, 'missing the SSD technology select');
+
+    const storageType = selects.find((control) => control.$attrs['data-field'] === 'storageType');
+    storageType.$emit('update:modelValue', 'HDD');
+    assert.equal(row.storageType, 'HDD');
+    assert.equal(row.storageTechnology, undefined);
+
+    const { selects: nextSelects } = await renderInventoryDialog({
+        row,
+        datacenters: [datacenter()],
+    });
+    assert.equal(nextSelects.some(field), false);
+});
+
+test('Save and close publishes a newly added row to the store; Cancel discards it', async () => {
+    for (const [label, committed] of [
+        [en.inventoryDialogSave, true],
+        [en.commonCancel, false],
+    ]) {
+        const shell = await renderInventoryTable({ datacenters: [datacenter()] });
+        const row = shell.store.addHardwareItem();
+        const dialog = shell.instances.find((i) => i.$.type.__name === 'HardwareDetailDialog');
+        await dialog.$.exposed.showAndFocus(row, { mode: 'edit', isNew: true });
+        // Render the dialog body so its form controls and header actions share one instance.
+        const content = await renderTables({
+            render: () => h('div', shell.modalDialogs[0].$slots.default()),
+        });
+
+        const value = (field, next) =>
+            content.instances
+                .find((control) => control.$attrs['data-field'] === field)
+                .$emit('update:modelValue', next);
+        value('name', 'Server A');
+        value('quantity', 2);
+        value('datacenterId', 'dc-1');
+        value('impactManufacturingDistributionEol', 10);
+        value('cpuQuantity', 4);
+
+        content.buttons.find((control) => control.$props.label === label).$.vnode.props.onClick();
+
+        const [stored] = shell.store.hardware;
+        // Cancel on a new row drops it again; Save publishes the draft onto the store row.
+        assert.equal(Boolean(stored), committed);
+        if (committed) {
+            assert.equal(stored.name, 'Server A');
+            assert.equal(stored.quantity, 2);
+            assert.equal(stored.datacenterId, 'dc-1');
+            assert.equal(stored.impactManufacturingDistributionEol, 10);
+            assert.equal(stored.cpuQuantity, 4);
+            // Lower sections stay unanswered instead of being fabricated.
+            assert.equal(stored.memoryQuantity, null);
+            assert.equal(stored.storageQuantity, null);
+            assert.equal(stored.gpuQuantity, null);
+        }
+    }
+});
+
+test('Save and close persists by row id even when the opened row is detached', async () => {
+    const shell = await renderInventoryTable({ datacenters: [datacenter()] });
+    const detached = shell.store.addHardwareItem();
+    shell.store.hardware[0] = { ...detached };
+    const dialog = shell.instances.find((i) => i.$.type.__name === 'HardwareDetailDialog');
+    await dialog.$.exposed.showAndFocus(detached, { mode: 'edit', isNew: true });
+    const content = await renderTables({
+        render: () => h('div', shell.modalDialogs[0].$slots.default()),
+    });
+    content.instances
+        .find((control) => control.$attrs['data-field'] === 'name')
+        .$emit('update:modelValue', 'Server A');
+    content.buttons
+        .find((control) => control.$props.label === en.inventoryDialogSave)
+        .$.vnode.props.onClick();
+
+    assert.equal(shell.store.hardware[0].name, 'Server A');
+    assert.equal(shell.store.hardware.length, 1);
 });
