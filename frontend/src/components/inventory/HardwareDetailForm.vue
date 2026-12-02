@@ -5,6 +5,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('inventoryGroups.general') }}
+                    <InfoTooltip :text="$t('inventoryGeneralTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -151,6 +152,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('inventoryGroups.impact') }}
+                    <InfoTooltip :text="$t('inventoryImpactTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -572,6 +574,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import DetailField from 'src/components/inputs/DetailField.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import ZodValidatedTextInput from 'src/components/inputs/ZodValidatedTextInput.vue';
 import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';
 import ComputationResultDisplay from 'src/components/ComputationResultDisplay.vue';

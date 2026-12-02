@@ -12,6 +12,18 @@
             hide-bottom
             class="energy-table bg-white"
         >
+            <template #header="headerProps">
+                <q-tr :props="headerProps">
+                    <q-th v-for="col in headerProps.cols" :key="col.name" :props="headerProps">
+                        {{ col.label }}
+                        <InfoTooltip
+                            v-if="(col as EnergyColumn).headerTooltip"
+                            :text="(col as EnergyColumn).headerTooltip!"
+                        />
+                    </q-th>
+                </q-tr>
+            </template>
+
             <template #body="slotProps">
                 <q-tr :props="slotProps">
                     <q-td key="datacenter" class="text-weight-medium">
@@ -86,6 +98,7 @@ import { useI18n } from 'vue-i18n';
 import { useQuasar, type QTableColumn } from 'quasar';
 
 import EnergyDatacenterDetailDialog from 'src/components/energy/EnergyDatacenterDetailDialog.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 import type { DialogMode } from 'src/types/ui';
 import type { DatacenterDraft } from 'src/models/Datacenter/schema';
@@ -100,6 +113,8 @@ const $q = useQuasar();
 
 interface EnergyColumn extends QTableColumn<DatacenterDraft> {
     kind?: 'datacenter' | 'text' | 'number' | 'actions';
+    /** Column headers get an info icon whose tooltip explains the value. */
+    headerTooltip?: string;
 }
 
 /** Compact master list: only the comments stay in the detail dialog. */
@@ -117,6 +132,7 @@ const columns = computed<EnergyColumn[]>(() => [
         field: (dc) => dc.energy.location,
         align: 'left',
         kind: 'text',
+        headerTooltip: t('energyLocationTooltip'),
     },
     {
         name: 'carbonIntensity',
@@ -124,6 +140,7 @@ const columns = computed<EnergyColumn[]>(() => [
         field: (dc) => dc.energy.carbonIntensity,
         align: 'left',
         kind: 'number',
+        headerTooltip: t('energyCarbonIntensityTooltip'),
     },
     {
         name: 'pue',
@@ -131,6 +148,7 @@ const columns = computed<EnergyColumn[]>(() => [
         field: (dc) => dc.energy.pue,
         align: 'left',
         kind: 'number',
+        headerTooltip: t('energyPueTooltip'),
     },
     {
         name: 'energyConsumption',
@@ -138,6 +156,7 @@ const columns = computed<EnergyColumn[]>(() => [
         field: (dc) => dc.energy.energyConsumption,
         align: 'left',
         kind: 'number',
+        headerTooltip: t('energyConsumptionTooltip'),
     },
     {
         name: 'actions',
