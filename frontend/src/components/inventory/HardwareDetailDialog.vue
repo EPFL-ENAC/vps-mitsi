@@ -140,11 +140,8 @@ function onShow(): void {
 
 /** Publishes the draft onto the store row, then closes (which fires `close`). */
 function save(): void {
-    if (!isReadonly.value && row.value) {
-        // The store row is the source of truth; the draft is a detached copy.
-        const stored = surveyData.hardware.find((item) => item.id === row.value?.id);
-        if (stored) Object.assign(stored, cloneRow(row.value));
-        else Object.assign(row.value, cloneRow(row.value));
+    if (!isReadonly.value && row.value && targetRow) {
+        Object.assign(targetRow, cloneRow(row.value));
     }
     isNewRow = false;
     open.value = false;

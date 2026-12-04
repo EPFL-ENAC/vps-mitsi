@@ -319,35 +319,19 @@ test('Save and close publishes a newly added row to the store; Cancel discards i
         // Cancel on a new row drops it again; Save publishes the draft onto the store row.
         assert.equal(Boolean(stored), committed);
         if (committed) {
-            assert.equal(stored.name, 'Server A');
-            assert.equal(stored.quantity, 2);
-            assert.equal(stored.datacenterId, 'dc-1');
-            assert.equal(stored.impactManufacturingDistributionEol, 10);
-            assert.equal(stored.cpuQuantity, 4);
+            assert.equal(shell.store.hardware[0].name, 'Server A');
+            assert.equal(shell.store.hardware[0].quantity, 2);
+            assert.equal(shell.store.hardware[0].datacenterId, 'dc-1');
+            assert.equal(shell.store.hardware[0].impactManufacturingDistributionEol, 10);
+            assert.equal(shell.store.hardware[0].cpuQuantity, 4);
             // Lower sections stay unanswered instead of being fabricated.
-            assert.equal(stored.memoryQuantity, null);
-            assert.equal(stored.storageQuantity, null);
-            assert.equal(stored.gpuQuantity, null);
+            assert.equal(shell.store.hardware[0].memoryQuantity, null);
+            assert.equal(shell.store.hardware[0].storageQuantity, null);
+            assert.equal(shell.store.hardware[0].gpuQuantity, null);
+            // The saved row is incomplete, so the store still reports it as missing.
+            assert.equal(shell.store.missingMandatoryHardware, 1);
+        } else {
+            assert.equal(shell.store.missingMandatoryHardware, 0);
         }
     }
-});
-
-test('Save and close persists by row id even when the opened row is detached', async () => {
-    const shell = await renderInventoryTable({ datacenters: [datacenter()] });
-    const detached = shell.store.addHardwareItem();
-    shell.store.hardware[0] = { ...detached };
-    const dialog = shell.instances.find((i) => i.$.type.__name === 'HardwareDetailDialog');
-    await dialog.$.exposed.showAndFocus(detached, { mode: 'edit', isNew: true });
-    const content = await renderTables({
-        render: () => h('div', shell.modalDialogs[0].$slots.default()),
-    });
-    content.instances
-        .find((control) => control.$attrs['data-field'] === 'name')
-        .$emit('update:modelValue', 'Server A');
-    content.buttons
-        .find((control) => control.$props.label === en.inventoryDialogSave)
-        .$.vnode.props.onClick();
-
-    assert.equal(shell.store.hardware[0].name, 'Server A');
-    assert.equal(shell.store.hardware.length, 1);
 });
