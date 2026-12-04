@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import { buildFieldSelector, focusAndPulseField } from 'src/utils/error-navigation';
 
 const props = defineProps<{
@@ -58,7 +59,7 @@ defineExpose({ focusField });
                     <q-item-section class="assessment-section__title">
                         <q-item-label>
                             {{ title }}
-                            <q-tooltip v-if="titleTooltip">{{ titleTooltip }}</q-tooltip>
+                            <InfoTooltip v-if="titleTooltip" :text="titleTooltip" />
                         </q-item-label>
                     </q-item-section>
                     <q-item-section v-if="purpose" side>

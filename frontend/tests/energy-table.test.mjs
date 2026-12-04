@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { symRoundedArrowBack, symRoundedClose } from '@quasar/extras/material-symbols-rounded';
-import { h } from 'vue';
+import {
+    symRoundedArrowBack,
+    symRoundedClose,
+    symRoundedInfo,
+} from '@quasar/extras/material-symbols-rounded';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import {
     renderTables,
     renderEnergyTable,
@@ -58,6 +63,25 @@ test('summary table exposes the master-detail columns, including PUE', async () 
             '',
         ],
     );
+});
+
+test('measured column headers carry an info icon with a translated tooltip', async () => {
+    const result = await renderEnergyTable({ datacenters: [filled()] });
+    const columnTooltips = result.columns
+        .filter((column) => 'headerTooltip' in column)
+        .map((column) => [column.name, column.headerTooltip]);
+    assert.deepEqual(columnTooltips, [
+        ['location', en.energyLocationTooltip],
+        ['carbonIntensity', en.energyCarbonIntensityTooltip],
+        ['pue', en.energyPueTooltip],
+        ['energyConsumption', en.energyConsumptionTooltip],
+    ]);
+
+    // The datacenter column stays plain; the four measured headers get the icon.
+    const infoPath = `d="${symRoundedInfo.split('|')[0]}"`;
+    assert.equal(result.html.split(infoPath).length - 1, 4);
+    assert.match(result.html, /Datacenter (?:<!--[\s\S]*?-->)?<\/th>/);
+    assert.match(result.html, /Location <i aria-hidden="true" class="q-icon q-ml-xs/);
 });
 
 test('master list columns stay schema-free now that editing happens in the dialog', async () => {
@@ -213,4 +237,35 @@ test('readonly mode renders text blocks without editable inputs', async () => {
     assert.ok(html.includes('1.2'));
     assert.ok(html.includes('100 kWh'));
     assert.ok(html.includes('Datacenter note'));
+});
+
+test('detail section headings carry tooltips in both modes, General comment stays plain', async () => {
+    for (const readonly of [false, true]) {
+        const result = await renderEnergyDialog({ row: filled(), readonly });
+        const texts = await Promise.all(
+            result.tooltips.map(async (tooltip) => {
+                const html = await renderToString(
+                    createSSRApp({ render: () => h('div', tooltip.$slots.default()) }),
+                );
+                return html.replace(/<[^>]*>/g, '').replaceAll('&#39;', "'");
+            }),
+        );
+        assert.equal(texts.length, 4, `mode ${readonly ? 'readonly' : 'edit'}`);
+        assert.deepEqual(
+            texts.toSorted(),
+            [
+                en.energyLocationTooltip,
+                en.energyCarbonIntensityTooltip,
+                en.energyPueTooltip,
+                en.energyConsumptionTooltip,
+            ].toSorted(),
+        );
+        const infoPath = `d="${symRoundedInfo.split('|')[0]}"`;
+        assert.equal(result.html.split(infoPath).length - 1, 4);
+        // The General comment heading stays plain: the label meets `</div>` directly.
+        assert.ok(
+            result.html.includes(`text-dark">${en.energyGroups.general}</div>`),
+            `General comment must stay plain in ${readonly ? 'readonly' : 'edit'} mode`,
+        );
+    }
 });

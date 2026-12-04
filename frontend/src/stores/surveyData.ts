@@ -1,7 +1,7 @@
 /** Editable survey inputs, validation, progress, and browser persistence. */
 import { LocalStorage } from 'quasar';
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { z } from 'zod';
 
 import {
@@ -304,7 +304,7 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
 
     /** Appends a blank hardware row and returns it so the caller can open it. */
     function addHardwareItem(): HardwareItem {
-        const item = HardwareItemDraftSchema.parse({ id: crypto.randomUUID() });
+        const item = reactive(HardwareItemDraftSchema.parse({ id: crypto.randomUUID() }));
         hardware.value.push(item);
         return item;
     }

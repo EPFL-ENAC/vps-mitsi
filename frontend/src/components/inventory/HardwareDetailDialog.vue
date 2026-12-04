@@ -56,7 +56,7 @@
                         dense
                         no-caps
                         color="primary"
-                        :label="$t('commonSave')"
+                        :label="$t('inventoryDialogSave')"
                         class="q-ml-sm q-px-sm"
                         @click="save"
                     />

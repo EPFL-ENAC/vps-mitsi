@@ -32,7 +32,7 @@ export const HardwareItemSchema = z.object({
     isSecondHand: z.boolean(),
 
     // Embodied impact (used for the computation)
-    impactManufacturing: z.number().min(0),
+    impactManufacturing: optionalNumber(z.number().min(0)),
     /** Manufacturing + distribution + EOL impact of one unit (kg CO₂-eq per IT element); multiplied by quantity for the total. */
     impactManufacturingDistributionEol: z.number().min(0),
     resilioDbHash: z.string().optional(),
@@ -76,7 +76,6 @@ export const HardwareItemDraftSchema = HardwareItemSchema.extend({
     quantity: draftNumber(HardwareItemSchema.shape.quantity),
     datacenterId: draftField(HardwareItemSchema.shape.datacenterId, ''),
     isSecondHand: draftField(HardwareItemSchema.shape.isSecondHand, false),
-    impactManufacturing: draftNumber(HardwareItemSchema.shape.impactManufacturing),
     impactManufacturingDistributionEol: draftNumber(
         HardwareItemSchema.shape.impactManufacturingDistributionEol,
     ),
