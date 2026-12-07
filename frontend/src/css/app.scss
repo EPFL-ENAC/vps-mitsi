@@ -212,3 +212,12 @@ body {
 .results-table th {
     font-variant-numeric: tabular-nums;
 }
+
+// Tooltips: one global rule so every tooltip wraps instead of running off
+// screen, and the long explanatory texts stay readable.
+.q-tooltip {
+    font-size: 0.85rem;
+    max-width: 320px;
+    line-height: 1.4;
+    white-space: normal;
+}
