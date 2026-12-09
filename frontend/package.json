@@ -14,7 +14,7 @@
         "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
-        "test:e2e:demo": "node -e \"process.env.E2E_DEMO='1'; require('node:child_process').execSync('npx playwright test --project=chromium --headed', { stdio: 'inherit' })\"",
+        "test:e2e:demo": "E2E_DEMO=1 playwright test --project=chromium --headed",
         "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
         "dev": "quasar dev",
         "build": "quasar build",

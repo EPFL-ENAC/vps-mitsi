@@ -1,4 +1,4 @@
-.PHONY: install check lint typecheck test format format-check build run-frontend
+.PHONY: install check lint typecheck test format format-check build run-frontend install-e2e test-e2e test-e2e-ui test-e2e-demo
 
 install:
 	cd frontend && npm ci
@@ -26,3 +26,15 @@ build:
 
 run-frontend:
 	cd frontend && npm run dev
+
+install-e2e:
+	cd frontend && npx playwright install
+
+test-e2e:
+	cd frontend && npm run test:e2e
+
+test-e2e-ui:
+	cd frontend && npm run test:e2e:ui
+
+test-e2e-demo:
+	cd frontend && npm run test:e2e:demo

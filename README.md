@@ -39,6 +39,19 @@ are documented in the frontend README. From the repository root, use `make check
 The production SPA is written to `frontend/dist/spa/`. See the
 [frontend README](frontend/README.md) for formatting and deployment details.
 
+## End-to-End Testing (Playwright)
+
+The journey runs against the built SPA, served by `vite preview`, in Chromium,
+Edge, Firefox, WebKit, and the Pixel 7 / iPhone 14 profiles.
+
+```sh
+make install-e2e   # one-time: npx playwright install (add "msedge" for Edge)
+make test-e2e      # headless run across every project
+```
+
+`make test-e2e-ui` opens Playwright's UI mode to run or debug a single step, and
+`make test-e2e-demo` replays the journey headed and slowed down.
+
 ## Deployment
 
 - **Kubernetes:** `.github/workflows/deploy.yml` uses the EPFL ENAC reusable
