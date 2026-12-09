@@ -11,11 +11,16 @@
     --epfl-grey-600: #6b7280;
     --epfl-grey-700: #4d4d4d;
     --epfl-grey-900: #212121;
+    --epfl-canvas-bg: #f2f2f2;
+    --epfl-card-border: #cccccc;
+    --epfl-section-header-bg: #ebebeb;
+    --epfl-section-header-text: #212121;
 }
 
 $border-color: rgba(0, 0, 0, 0.15);
 
 body {
+    background: var(--epfl-canvas-bg);
     font-family: "Suisse Int'l", 'SuisseIntl', Arial, sans-serif;
     touch-action: pan-x pan-y;
     overscroll-behavior: none;
@@ -137,6 +142,31 @@ body {
 .lang-select-options .q-item__label {
     font-weight: 500;
     font-size: 0.85rem;
+}
+
+// ─── Assessment Sections (neutral card + left accent) ───────────────
+.assessment-section.q-card {
+    background: #ffffff;
+    border-color: var(--epfl-card-border);
+
+    .q-expansion-item__container > .q-item {
+        background: var(--epfl-section-header-bg);
+        color: var(--epfl-section-header-text);
+        border-bottom: 1px solid var(--epfl-card-border);
+    }
+
+    // No hover flash on section headers; keyboard focus ring still applies.
+    .q-expansion-item__container > .q-item > .q-focus-helper {
+        display: none;
+    }
+
+    &.assessment-section--calculation {
+        border-left: 4px solid var(--epfl-red-text);
+    }
+
+    &.assessment-section--report {
+        border-left: 4px solid var(--epfl-grey-600);
+    }
 }
 
 // ─── Zod Required Asterisk ──────────────────────────────────────────────────

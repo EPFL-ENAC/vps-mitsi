@@ -49,10 +49,15 @@ defineExpose({ focusField });
 
 <template>
     <div ref="sectionEl">
-        <q-card flat bordered class="assessment-section q-mb-md">
+        <q-card
+            flat
+            bordered
+            class="assessment-section q-mb-md"
+            :class="purpose && `assessment-section--${purpose}`"
+        >
             <q-expansion-item
                 v-model="isOpen"
-                header-class="bg-grey-2"
+                header-class="assessment-section__header"
                 @after-show="focusPendingField"
             >
                 <template #header>
@@ -100,7 +105,7 @@ defineExpose({ focusField });
 }
 
 .assessment-section__badge--report {
-    background: var(--epfl-grey-100);
+    background: var(--epfl-white);
     color: var(--epfl-grey-700);
 }
 </style>
