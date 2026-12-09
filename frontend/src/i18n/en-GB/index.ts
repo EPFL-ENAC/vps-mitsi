@@ -125,7 +125,11 @@ export default {
     scopeServiceNameTooltip: 'For example: HPC service',
     // Function
     scopeFunctionTitle: 'Function',
+    scopeFunctionSectionTooltip:
+        'Specifies the type of service provided (for example: compute service using CPUs, hot storage service using SSD disks)',
     scopeFunctionTooltip: 'For example: Computing service using GPU nodes (H100)',
+    scopeFuSectionTooltip:
+        'Allows to quantify the function by specifying the type and the quantity of resource that primarily perform the service.',
     scopeFuBefore: 'Usage of',
     scopeFuMiddle: 'of the service with',
     scopeFuSentence: 'Usage of {duration} {unit} of the service with {count} {type}',
@@ -158,8 +162,7 @@ export default {
         comment: 'Comment',
         usedBy: 'Used by',
     },
-    scopeDcColumnsTooltip:
-        'Identify each datacenter of the service boundary — abbreviation, full name, comment. Lines can be added, edited and deleted; deletion is blocked while hardware references the datacenter.',
+    scopeDcColumnsTooltip: 'Identify the datacenters hosting the service',
     scopeDcAdd: 'Add',
     scopeDcDelete: 'Delete',
     scopeDcUsedByNone: '—',
@@ -197,6 +200,7 @@ export default {
     scopeBndDelete: 'Delete',
     // Lifespan
     scopeLifespanTitle: 'Lifespan',
+    scopeLifespanTooltip: 'Specifies the service lifetime',
     scopeLifespanYears: 'years',
     // --- Hardware inventory page ---
     inventoryPageTitle: 'Embodied emissions — hardware inventory',
@@ -207,7 +211,7 @@ export default {
     inventoryWarningBar:
         '{n} rows are missing a mandatory value. Missing measurements are shown as unavailable; affected totals remain unavailable until the required values are supplied.',
     inventoryFooter: 'Total embodied — {n} second-hand element(s) excluded',
-    inventoryAddRow: '+ Add row',
+    inventoryAddRow: '+ Add hardware',
     inventoryDeleteRow: 'Delete',
     inventoryViewRow: 'View',
     inventoryEditRow: 'Edit',
@@ -220,6 +224,7 @@ export default {
     inventoryModeReadonly: 'Read-only',
     inventoryModeEditing: 'Editing',
     inventoryDialogUntitledItem: 'Untitled {category}',
+    inventoryDialogSave: 'Save and close',
     inventoryGroups: {
         general: 'General',
         impact: 'Impact (∑)',
@@ -229,6 +234,8 @@ export default {
         gpu: 'GPU',
         network: 'Network & PSU',
     },
+    inventoryGeneralTooltip: 'Describe one specific IT hardware',
+    inventoryImpactTooltip: 'Report CO₂ emissions for this IT hardware',
     inventoryColumns: {
         // General columns
         category: 'Category',
@@ -260,7 +267,7 @@ export default {
         storageSize: 'Storage – size (GB)',
         storageTotal: 'Storage – total (GB)',
         storageTechnology: 'Storage technology',
-        storageCasing: 'Storage casing (inch)',
+        storageCasing: 'Storage casing',
         // GPU columns
         gpuName: 'GPU – name',
         gpuQuantity: 'GPU – quantity (nb)',
@@ -297,6 +304,8 @@ export default {
     energyNoDatacentersHint: 'No datacenters defined yet — add them in the “Scope” block first.',
     // Usage monitoring period
     energyMonitorTitle: 'Usage monitoring period',
+    energyMonitorTooltip:
+        'The period during which the amount of energy emitted by the service is reported',
     energyMonitorCommentLabel: 'Comment',
     energyMonitorUnit_day: 'day',
     energyMonitorUnit_week: 'week',
@@ -306,9 +315,14 @@ export default {
     energyDcTitle: 'Datacenters’ information',
     energyDcColumnsTooltip:
         'Per datacenter, record the grid carbon intensity (gCO₂/kWh), the optional PUE, and the electricity consumed (kWh) over the monitoring period. Clear resets the energy information and keeps the datacenter in the table.',
+    energyLocationTooltip: 'Countries or regions where the datacenter is located',
+    energyCarbonIntensityTooltip:
+        'Quantity of CO₂ emissions released to produce a kilowatt hour (kWh)',
+    energyPueTooltip: 'Power usage effectiveness of the datacenter',
+    energyConsumptionTooltip: "Energy consumed by the service's IT hardware in the datacenter",
     energyColumns: {
         unit: 'Unit',
-        value: 'Period value',
+        value: 'Number of unit',
         datacenter: 'Datacenter',
         comment: 'Datacenter comment',
         location: 'Location',

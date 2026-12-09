@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import AssessmentSection from '../src/components/AssessmentSection.vue';
 import ScopeDatacentersTable from '../src/components/scope/ScopeDatacentersTable.vue';
 import ScopeBoundaryItemsTable from '../src/components/scope/ScopeBoundaryItemsTable.vue';
 import EnergyDatacentersTable from '../src/components/energy/EnergyDatacentersTable.vue';
 import EnergyMonitoringPeriodForm from '../src/components/energy/EnergyMonitoringPeriodForm.vue';
+import EnergyConsumptionPage from '../src/pages/EnergyConsumptionPage.vue';
 import ResultsPage from '../src/pages/ResultsPage.vue';
 import ResultsEmbodiedSection from '../src/components/results/ResultsEmbodiedSection.vue';
 import ResultsTotalSection from '../src/components/results/ResultsTotalSection.vue';
 import ResultsFunctionalUnitSection from '../src/components/results/ResultsFunctionalUnitSection.vue';
 import ReportPreviewPage from '../src/pages/ReportPreviewPage.vue';
 import ScopePage from '../src/pages/ScopePage.vue';
+import { useErrorSummary } from '../src/composables/useErrorSummary.ts';
 import { ScopeAnswersSchema, BoundaryItemAnswersSchema } from '../src/models/Scope/schema.ts';
 import {
     DatacenterAnswersSchema,
@@ -22,6 +27,13 @@ import { renderTables, renderInventoryDialog } from './helpers/render-tables.mjs
 import { setupScope, validEnergy, validHardware } from './helpers/survey-fixtures.mjs';
 
 const text = (html) => html.replace(/<[^>]*>/g, '');
+
+async function tooltipText(tooltip) {
+    const html = await renderToString(
+        createSSRApp({ render: () => h('div', tooltip.$slots.default()) }),
+    );
+    return text(html);
+}
 
 const datacenter = () =>
     DatacenterAnswersSchema.parse({
@@ -310,7 +322,10 @@ test('select and toggle edits write through to the store', async () => {
     );
 
     const period = await renderTables(EnergyMonitoringPeriodForm);
-    period.selects[0].$emit('update:modelValue', 'week');
+    // Target the unit select by field so the grid order can change freely.
+    period.selects
+        .find((control) => control.$attrs['data-field'] === 'unit')
+        .$emit('update:modelValue', 'week');
     assert.equal(period.store.monitoringPeriod.unit, 'week');
 
     const scope = await renderTables(ScopePage);
@@ -319,6 +334,31 @@ test('select and toggle edits write through to the store', async () => {
     resourceType.$emit('update:modelValue', 'GPU');
     assert.equal(scope.store.scope.functionalUnit.timeUnit, 'day');
     assert.equal(scope.store.scope.functionalUnit.resourceType, 'GPU');
+});
+
+test('monitoring period shows value, unit, and comment with shared diagnostic labels', async () => {
+    let issues;
+    const result = await renderTables({
+        setup() {
+            ({ issues } = useErrorSummary());
+            return () => h(EnergyConsumptionPage);
+        },
+    });
+    const controls = result.instances.filter((control) =>
+        control.$options.__name?.startsWith('ZodValidated'),
+    );
+    assert.deepEqual(
+        controls.map((control) => [control.$attrs['data-field'], control.$props.label]),
+        [
+            ['value', en.energyColumns.value],
+            ['unit', en.energyColumns.unit],
+            ['comment', en.energyMonitorCommentLabel],
+        ],
+    );
+    const issue = issues.value.find(({ id }) => id === 'energy-period-static-value');
+    assert.equal(issue.fieldLabel, en.energyColumns.value);
+    const tooltips = await Promise.all(result.tooltips.map(tooltipText));
+    assert.ok(tooltips.includes(en.energyMonitorTooltip));
 });
 
 test('results and report share partial totals, PUE labels, functional units and stable row keys', async () => {
@@ -429,6 +469,43 @@ test('unfinished descriptive scope fields do not mark complete emission values a
         /<strong><span class="computation-result-display">[^<]*(?:<!--[\s\S]*?-->)?10\.00/,
     );
     assert.doesNotMatch(result.html, /10\.00 \(Partial\)/);
+});
+
+test('section titles expose the info icon tooltip when a title tooltip is provided', async () => {
+    const scope = await renderTables(ScopePage);
+    // Every scope section heading gains the info icon: Function, Functional unit
+    // and Lifespan are wired here, datacenters/boundaries already had one.
+    for (const heading of [
+        'Function',
+        'Functional unit',
+        'Boundaries — datacenters',
+        'Boundaries — included &amp; excluded',
+        'Lifespan',
+    ]) {
+        assert.match(
+            scope.html,
+            new RegExp(
+                `${heading}[\\s\\S]{0,120}?class="q-icon q-ml-xs text-grey-7 cursor-pointer"`,
+            ),
+            heading,
+        );
+    }
+    // General has no tooltip, so its heading stays plain.
+    assert.match(scope.html, /q-item__label">General <!--v-if-->/);
+
+    const tooltipTexts = await Promise.all(scope.tooltips.map(tooltipText));
+    for (const message of [
+        en.scopeFunctionSectionTooltip,
+        en.scopeFuSectionTooltip,
+        en.scopeLifespanTooltip,
+        en.scopeDcColumnsTooltip,
+    ]) {
+        assert.ok(tooltipTexts.includes(message), message);
+    }
+
+    const plain = await renderTables(AssessmentSection, { props: { title: 'No tooltip' } });
+    assert.equal(plain.tooltips.length, 0);
+    assert.doesNotMatch(plain.html, /q-ml-xs text-grey-7 cursor-pointer/);
 });
 
 test('resource select derives translated options from the enum and requires a supported selection', async () => {

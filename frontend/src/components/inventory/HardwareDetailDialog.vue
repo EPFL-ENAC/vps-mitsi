@@ -56,7 +56,7 @@
                         dense
                         no-caps
                         color="primary"
-                        :label="$t('commonSave')"
+                        :label="$t('inventoryDialogSave')"
                         class="q-ml-sm q-px-sm"
                         @click="save"
                     />
@@ -104,7 +104,8 @@ let pendingField: string | undefined;
 
 /** Detached copy so Cancel can discard and Save can publish atomically. */
 function cloneRow(source: HardwareItem): HardwareItem {
-    return JSON.parse(JSON.stringify(toRaw(source))) as HardwareItem;
+    const raw = toRaw(source);
+    return typeof structuredClone === 'function' ? structuredClone(raw) : { ...raw };
 }
 
 async function showAndFocus(

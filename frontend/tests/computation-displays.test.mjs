@@ -82,7 +82,10 @@ test('derived inventory diagnostics surface in the detail form without treating 
         incomplete.computations.map((display) => display.computation.success),
         ['failure', 'failure', 'failure'],
     );
-    assert.match(await tooltipText(incomplete.tooltips[0]), /quantity: Must be a number/);
+    // Section headings now carry informational tooltips, so look for the
+    // ComputationResultDisplay diagnostics among all rendered tooltips.
+    const detailTooltips = await Promise.all(incomplete.tooltips.map(tooltipText));
+    assert.ok(detailTooltips.some((value) => /quantity: Must be a number/.test(value)));
     assert.doesNotMatch(incomplete.html, /indicator--partial/);
 
     // Second-hand rows are excluded from the embodied subtotal, not reported as failures.

@@ -62,6 +62,7 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('scopeFunctionTitle')"
+            :title-tooltip="$t('scopeFunctionSectionTooltip')"
             purpose="calculation"
             :default-opened="!surveyData.isScopeValid"
         >
@@ -84,6 +85,7 @@
                         <span :class="{ 'zod-required-label': fuRequired }">
                             {{ $t('scope.functionalUnit') }}
                         </span>
+                        <InfoTooltip :text="$t('scopeFuSectionTooltip')" />
                     </div>
                     <div class="scope-fu row items-center q-gutter-sm flex-nowrap">
                         <span>{{ $t('scopeFuBefore') }}</span>
@@ -204,6 +206,7 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('scopeLifespanTitle')"
+            :title-tooltip="$t('scopeLifespanTooltip')"
             purpose="calculation"
             default-opened
         >
@@ -226,6 +229,7 @@ import { symRoundedInfo } from '@quasar/extras/material-symbols-rounded';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 
 import AssessmentSection from 'src/components/AssessmentSection.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import ZodValidatedNumberInput from 'src/components/inputs/ZodValidatedNumberInput.vue';
 import ZodValidatedTextInput from 'src/components/inputs/ZodValidatedTextInput.vue';
 import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';

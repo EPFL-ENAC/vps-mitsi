@@ -5,6 +5,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('inventoryGroups.general') }}
+                    <InfoTooltip :text="$t('inventoryGeneralTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -153,11 +154,12 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('inventoryGroups.impact') }}
+                    <InfoTooltip :text="$t('inventoryImpactTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
                 <div class="row q-col-gutter-md">
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-5">
                         <DetailField
                             v-model="row.impactManufacturing"
                             kind="number"
@@ -170,7 +172,7 @@
                         />
                     </div>
 
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-7">
                         <DetailField
                             v-model="row.impactManufacturingDistributionEol"
                             kind="number"
@@ -183,7 +185,7 @@
                         />
                     </div>
 
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-5">
                         <DetailField
                             v-model="row.resilioDbHash"
                             :readonly="readonly"
@@ -194,7 +196,7 @@
                         />
                     </div>
 
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-7">
                         <div
                             :class="readonly ? 'q-py-xs' : 'q-pt-xs'"
                             :data-row-id="readonly ? row.id : undefined"
@@ -366,6 +368,7 @@
                             :label="$t('inventoryColumns.storageType')"
                             :schema="HardwareItemSchema.shape.storageType"
                             :options="storageTypeOptions"
+                            @update:model-value="onStorageTypeUpdate"
                         />
                     </div>
 
@@ -415,7 +418,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div v-if="row.storageType === 'SSD'" class="col-12 col-sm-6 col-md-4">
                         <DetailField
                             v-model="row.storageTechnology"
                             kind="select"
@@ -573,6 +576,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import DetailField from 'src/components/inputs/DetailField.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import ZodValidatedTextInput from 'src/components/inputs/ZodValidatedTextInput.vue';
 import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';
 import ComputationResultDisplay from 'src/components/ComputationResultDisplay.vue';
@@ -637,5 +641,10 @@ const storageCasingOptions = computed(() =>
 function resetCustomCategory(): void {
     row.value.category = 'server';
     row.value.categoryOther = '';
+}
+
+/** Storage technology only applies to SSDs: clear it when the type changes away. */
+function onStorageTypeUpdate(storageType: HardwareItem['storageType']): void {
+    if (storageType !== 'SSD') row.value.storageTechnology = undefined;
 }
 </script>

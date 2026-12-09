@@ -339,16 +339,15 @@ test('completion validates all canonical scope and hardware fields', () => {
     store.scope.lifespanYears = 0;
     assert.equal(store.isScopeValid, false);
     store.scope.lifespanYears = 1;
-    for (const patch of [
-        { quantity: 0 },
-        { quantity: 1.5 },
-        { impactManufacturing: undefined },
-        { cpuQuantity: -1 },
-    ]) {
+    for (const patch of [{ quantity: 0 }, { quantity: 1.5 }, { cpuQuantity: -1 }]) {
         store.hardware[0] = { ...validHardware(), ...patch };
         assert.equal(store.hardwareInventoryStatus, 'partial');
         assert.equal(store.missingMandatoryHardware, 1);
     }
+    // The manufacturing-only impact is optional and never blocks completion.
+    store.hardware[0] = { ...validHardware(), impactManufacturing: undefined };
+    assert.equal(store.hardwareInventoryStatus, 'complete');
+    assert.equal(store.missingMandatoryHardware, 0);
 });
 
 test('energy and results completion require a valid monitoring period and optional PUE', () => {
@@ -670,7 +669,6 @@ test('every cleared numeric field stays empty through export, import, and storag
         const row = data.hardware[0];
         const fields = [
             'quantity',
-            'impactManufacturing',
             'impactManufacturingDistributionEol',
             'cpuQuantity',
             'gpuQuantity',
@@ -681,12 +679,18 @@ test('every cleared numeric field stays empty through export, import, and storag
         ];
         for (const field of fields) row[field] = empty;
         row.rackUnit = empty;
+        row.impactManufacturing = empty;
         data.addDatacenter();
         for (const field of ['pue', 'carbonIntensity', 'energyConsumption'])
             data.datacenters[0].energy[field] = empty;
         data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({})];
         data.underlyingServices[0].co2EstimateKg = empty;
         assert.equal(data.saveToStorage(), empty !== undefined);
+        if (empty === null) {
+            const restored = useSurveyDataStore(createPinia());
+            restored.loadFromStorage();
+            assert.equal(restored.hardware[0].impactManufacturing, null);
+        }
         const metadata = defaultExportMetadata({ exportedBy: 'Cleared Fields' });
         const json = data.exportJson(metadata);
         const snapshot = JSON.parse(json);
@@ -696,7 +700,9 @@ test('every cleared numeric field stays empty through export, import, and storag
         assert.equal(snapshot.scope.functionalUnit.resourceCount, null);
         assert.equal(snapshot.monitoringPeriod.value, null);
         for (const field of fields) assert.equal(snapshot.hardware[0][field], null, field);
+        // Cleared optional numbers are absent in portable JSON.
         assert.equal('rackUnit' in snapshot.hardware[0], false);
+        assert.equal('impactManufacturing' in snapshot.hardware[0], false);
         for (const field of ['pue', 'carbonIntensity', 'energyConsumption'])
             assert.equal(snapshot.datacenters[0].energy[field], null);
         assert.equal(snapshot.underlyingServices[0].co2EstimateKg, null);

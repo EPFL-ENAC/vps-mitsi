@@ -5,6 +5,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('energyGroups.location') }}
+                    <InfoTooltip :text="$t('energyLocationTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -38,6 +39,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('energyGroups.carbonIntensity') }}
+                    <InfoTooltip :text="$t('energyCarbonIntensityTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -73,6 +75,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('energyGroups.pue') }}
+                    <InfoTooltip :text="$t('energyPueTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -107,6 +110,7 @@
             <q-card-section class="q-pb-sm">
                 <div class="text-subtitle1 text-weight-bold text-dark">
                     {{ $t('energyGroups.energyConsumption') }}
+                    <InfoTooltip :text="$t('energyConsumptionTooltip')" />
                 </div>
             </q-card-section>
             <q-card-section class="q-pt-none">
@@ -162,6 +166,7 @@
 
 <script setup lang="ts">
 import DetailField from 'src/components/inputs/DetailField.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import { DatacenterEnergySchema, type DatacenterDraft } from 'src/models/Datacenter/schema';
 
 const dc = defineModel<DatacenterDraft>('row', { required: true });

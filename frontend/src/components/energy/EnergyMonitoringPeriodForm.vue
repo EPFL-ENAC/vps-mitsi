@@ -1,6 +1,18 @@
 <template>
     <div class="row items-start q-col-gutter-sm q-py-xs">
         <div class="col-2">
+            <ZodValidatedNumberInput
+                v-model="surveyData.monitoringPeriod.value"
+                class="full-width"
+                :label="$t('energyColumns.value')"
+                :schema="MonitoringPeriodSchema.shape.value"
+                data-field="value"
+                dense
+                outlined
+                hide-bottom-space
+            />
+        </div>
+        <div class="col-2">
             <ZodValidatedSelect
                 v-model="surveyData.monitoringPeriod.unit"
                 class="full-width"
@@ -10,18 +22,6 @@
                 :options="monitoringUnitOptions"
                 emit-value
                 map-options
-                dense
-                outlined
-                hide-bottom-space
-            />
-        </div>
-        <div class="col-2">
-            <ZodValidatedNumberInput
-                v-model="surveyData.monitoringPeriod.value"
-                class="full-width"
-                :label="$t('energyColumns.value')"
-                :schema="MonitoringPeriodSchema.shape.value"
-                data-field="value"
                 dense
                 outlined
                 hide-bottom-space

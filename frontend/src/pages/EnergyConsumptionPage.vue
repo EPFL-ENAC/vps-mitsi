@@ -19,6 +19,7 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('energyMonitorTitle')"
+            :title-tooltip="$t('energyMonitorTooltip')"
             purpose="calculation"
             default-opened
         >

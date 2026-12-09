@@ -127,7 +127,6 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         quantity: null,
         datacenterId: '',
         isSecondHand: false,
-        impactManufacturing: null,
         impactManufacturingDistributionEol: null,
         cpuQuantity: null,
         memoryQuantity: null,
@@ -309,7 +308,8 @@ test('invalid supplied values cannot fall back to defaults', () => {
         );
 });
 
-test('cleared numeric drafts normalize; optional PUE stays optional during validation', () => {
+test('cleared numeric drafts normalize and optional numbers accept blanks', () => {
+    const manufacturingImpact = HardwareItemSchema.shape.impactManufacturing;
     for (const empty of ['', null, undefined]) {
         assert.equal(HardwareItemAnswersSchema.parse({ quantity: empty }).quantity, null);
         assert.equal(ScopeAnswersSchema.parse({ lifespanYears: empty }).lifespanYears, null);
@@ -317,10 +317,12 @@ test('cleared numeric drafts normalize; optional PUE stays optional during valid
         assert.equal(DatacenterEnergySchema.shape.pue.safeParse(empty).success, true);
         assert.equal(
             HardwareItemAnswersSchema.parse({ impactManufacturing: empty }).impactManufacturing,
-            null,
+            undefined,
         );
-        assert.equal(HardwareItemSchema.shape.impactManufacturing.safeParse(empty).success, false);
+        assert.equal(manufacturingImpact.parse(empty), undefined);
     }
+    assert.equal(manufacturingImpact.parse(0), 0);
+    assert.equal(manufacturingImpact.safeParse(-1).success, false);
 });
 
 test('scope validates its own fields independently of datacenters', () => {
