@@ -1,4 +1,7 @@
-import { expect, test, type Download, type Locator, type Page } from '@playwright/test';
+import { expect, type Download, type Locator, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { assessment, type ExportedAssessment } from '../fixtures/assessment.data';
 import {
@@ -46,14 +49,14 @@ export class AppShell {
     }
 
     async navigateTo(title: string, path: string): Promise<void> {
-        await this.openDrawer();
         const link = this.navLink(title);
-        await link.scrollIntoViewIfNeeded();
         await expect(async () => {
+            await this.openDrawer();
+            await link.scrollIntoViewIfNeeded();
             if (new URL(this.page.url()).hash !== `#${path}`) {
                 await link.click();
             }
-            expect(new URL(this.page.url()).hash).toBe(`#${path}`);
+            await expectRoute(this.page, path);
         }).toPass({ timeout: 10_000 });
         await settle(this.page);
     }
@@ -109,16 +112,7 @@ export class AppShell {
             .filter({ has: this.page.getByLabel('Assessor name', { exact: true }) });
     }
 
-    /** The header actions live in the drawer on mobile, so make sure it is open. */
-    private async ensureHeaderActionsVisible(): Promise<void> {
-        const importButton = this.page.getByRole('button', { name: 'Import', exact: true });
-        if (await importButton.isVisible()) return;
-        await this.openDrawer();
-        await expect(importButton).toBeVisible();
-    }
-
     async exportAssessment(): Promise<{ download: Download; path: string }> {
-        await this.ensureHeaderActionsVisible();
         await this.page.getByRole('button', { name: 'Export', exact: true }).click();
         const dialog = this.exportDialog;
         await expect(dialog.getByText('Export assessment', { exact: true })).toBeVisible();
@@ -133,13 +127,17 @@ export class AppShell {
 
         // Saved under its real name: `q-file accept=".json"` rejects Playwright's
         // extensionless temp file, so `setInputFiles` gets a genuine `.json`.
-        const path = test.info().outputPath(download.suggestedFilename());
+        // Outside `test-results`, whose cleanup could delete it before the import.
+        const path = join(tmpdir(), download.suggestedFilename());
         await download.saveAs(path);
         return { download, path };
     }
 
     /** Replaces the current draft with an exported file. */
     async importAssessment(filePath: string): Promise<void> {
+        await expect(
+            this.page.getByRole('button', { name: 'Import', exact: true }),
+        ).toBeInViewport();
         await this.page.locator('input[type="file"]').setInputFiles(filePath);
 
         await expect(
@@ -159,7 +157,6 @@ export class AppShell {
 
     /** Reads the JSON produced by {@link exportAssessment}. */
     async readExport(filePath: string): Promise<ExportedAssessment> {
-        const { readFile } = await import('node:fs/promises');
         return JSON.parse(await readFile(filePath, 'utf8'));
     }
 }

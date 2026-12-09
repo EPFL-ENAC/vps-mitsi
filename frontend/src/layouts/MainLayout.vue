@@ -483,4 +483,25 @@ function formatTimeAgo(ts: number): string {
 .q-item .nav-badge .q-icon {
     color: var(--q-warning, #f59e0b) !important;
 }
+
+/* Shrink header brand and button padding on phones (< 600px) so all actions fit. */
+@media (max-width: 599px) {
+    .header-brand {
+        gap: 4px;
+    }
+
+    .header-brand__logo {
+        height: 16px;
+        padding-right: 0.5em;
+    }
+
+    .q-toolbar .q-btn {
+        padding: 4px 6px;
+    }
+
+    .q-toolbar .q-btn.q-mr-sm,
+    .q-toolbar .q-btn.q-ml-sm {
+        margin: 0 4px 0 4px;
+    }
+}
 </style>
