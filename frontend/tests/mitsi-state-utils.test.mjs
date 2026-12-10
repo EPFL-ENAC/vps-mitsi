@@ -1,24 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { MITSI_SCHEMA_VERSION, MitsiStateDraftSchema } from '../src/models/MitsiState/schema.ts';
-import {
-    isImportEmpty,
-    isStateEmpty,
-    PersistedAssessmentSchema,
-} from '../src/models/MitsiState/utils.ts';
+import { AssessmentAnswersSchema, MITSI_SCHEMA_VERSION } from '../src/models/MitsiState/schema.ts';
+import { isImportEmpty, isStateEmpty } from '../src/models/MitsiState/utils.ts';
 
 import { defaultExportMetadata, validEnergy, validHardware } from './helpers/survey-fixtures.mjs';
 
 /** A blank draft produced by the schema defaults (no store involved). */
 function blankState(overrides = {}) {
-    return MitsiStateDraftSchema.parse({
+    return AssessmentAnswersSchema.parse({
         schemaVersion: MITSI_SCHEMA_VERSION,
         ...overrides,
     });
 }
 
-test('isStateEmpty only flags assessments without scope names, hardware, or datacenters', () => {
+test('isStateEmpty considers the entire editable assessment', () => {
     assert.equal(isStateEmpty(blankState()), true);
 
     for (const field of ['organizationName', 'serviceName', 'function']) {
@@ -35,38 +31,42 @@ test('isStateEmpty only flags assessments without scope names, hardware, or data
         false,
         'datacenter row',
     );
+    const invalidDraft = blankState();
+    invalidDraft.scope.lifespanYears = 0;
+    assert.equal(isStateEmpty(invalidDraft), false);
+    assert.equal(isStateEmpty(blankState({ monitoringPeriod: { comment: 'Measured' } })), false);
 });
 
-test('PersistedAssessmentSchema validates the declared schema version, not a creation default', () => {
+test('AssessmentAnswersSchema requires the declared schema version', () => {
     // No version supplied -> rejected (unlike the draft schema, which fills a default).
     const withoutVersion = { ...blankState() };
     delete withoutVersion.schemaVersion;
-    assert.equal(PersistedAssessmentSchema.safeParse(withoutVersion).success, false);
+    assert.equal(AssessmentAnswersSchema.safeParse(withoutVersion).success, false);
 
     // Stale or unknown versions are rejected.
     assert.equal(
-        PersistedAssessmentSchema.safeParse({
+        AssessmentAnswersSchema.safeParse({
             ...blankState(),
             schemaVersion: MITSI_SCHEMA_VERSION + 1,
         }).success,
         false,
     );
     assert.equal(
-        PersistedAssessmentSchema.safeParse({ ...blankState(), schemaVersion: 'v5' }).success,
+        AssessmentAnswersSchema.safeParse({ ...blankState(), schemaVersion: 'v5' }).success,
         false,
     );
 
     // The current version on a well-formed payload is accepted and returned verbatim.
-    const parsed = PersistedAssessmentSchema.safeParse(blankState());
+    const parsed = AssessmentAnswersSchema.safeParse(blankState());
     assert.equal(parsed.success, true);
     assert.equal(parsed.data.schemaVersion, MITSI_SCHEMA_VERSION);
 });
 
-test('PersistedAssessmentSchema keeps invalid shapes out and never drops hardware rows', () => {
-    assert.equal(PersistedAssessmentSchema.safeParse(null).success, false);
-    assert.equal(PersistedAssessmentSchema.safeParse({}).success, false);
+test('AssessmentAnswersSchema keeps invalid shapes out and never drops hardware rows', () => {
+    assert.equal(AssessmentAnswersSchema.safeParse(null).success, false);
+    assert.equal(AssessmentAnswersSchema.safeParse({}).success, false);
     assert.equal(
-        PersistedAssessmentSchema.safeParse({ ...blankState(), hardware: 'not-an-array' }).success,
+        AssessmentAnswersSchema.safeParse({ ...blankState(), hardware: 'not-an-array' }).success,
         false,
     );
 
@@ -76,7 +76,7 @@ test('PersistedAssessmentSchema keeps invalid shapes out and never drops hardwar
         ...blankState({ datacenters: [{ id: 'dc1', energy: validEnergy() }] }),
         hardware: [validHardware(), { ...validHardware(), id: 'h2', datacenterId: 'missing' }],
     };
-    const parsed = PersistedAssessmentSchema.safeParse(withOrphan);
+    const parsed = AssessmentAnswersSchema.safeParse(withOrphan);
     assert.equal(parsed.success, true);
     assert.deepEqual(
         parsed.data.hardware.map((row) => row.id),

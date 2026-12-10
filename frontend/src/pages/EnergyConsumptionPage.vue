@@ -10,7 +10,7 @@
             class="bg-blue-1 text-blue-9 q-mb-md rounded-borders"
         >
             <template #avatar>
-                <q-icon name="sym_r_info" size="sm" />
+                <q-icon :name="symRoundedInfo" size="sm" />
             </template>
             {{ $t('energyNoScopeHint') }}
         </q-banner>
@@ -19,6 +19,7 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('energyMonitorTitle')"
+            :title-tooltip="$t('energyMonitorTooltip')"
             purpose="calculation"
             default-opened
         >
@@ -47,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import { symRoundedInfo } from '@quasar/extras/material-symbols-rounded';
 import { useTemplateRef } from 'vue';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 
@@ -54,8 +56,10 @@ import AssessmentSection from 'src/components/AssessmentSection.vue';
 import EnergyMonitoringPeriodForm from 'src/components/energy/EnergyMonitoringPeriodForm.vue';
 import EnergyDatacentersTable from 'src/components/energy/EnergyDatacentersTable.vue';
 import { useAssessmentQueryFocus } from 'src/composables/useAssessmentQueryFocus';
+import { onBeforeRouteLeave } from 'vue-router';
 
 const surveyData = useSurveyDataStore();
+onBeforeRouteLeave(() => surveyData.autosave());
 const table = useTemplateRef<InstanceType<typeof EnergyDatacentersTable>>('table');
 const { registerSection, clearRowSelection } = useAssessmentQueryFocus((rowId, field) =>
     table.value?.showAndFocus(rowId, field),

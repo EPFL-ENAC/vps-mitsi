@@ -20,7 +20,7 @@
                     class="q-pa-xs text-weight-medium rounded-borders q-mr-sm"
                 >
                     <q-icon
-                        :name="isReadonly ? 'visibility' : 'edit'"
+                        :name="isReadonly ? symRoundedVisibility : symRoundedEdit"
                         size="14px"
                         class="q-mr-xs"
                     />
@@ -34,7 +34,7 @@
                     flat
                     round
                     dense
-                    icon="close"
+                    :icon="symRoundedClose"
                     text-color="grey-7"
                     class="q-ml-sm"
                 />
@@ -70,15 +70,22 @@
 </template>
 
 <script setup lang="ts">
+import {
+    symRoundedClose,
+    symRoundedEdit,
+    symRoundedVisibility,
+} from '@quasar/extras/material-symbols-rounded';
 import { computed, nextTick, ref, toRaw, useTemplateRef } from 'vue';
 import type { QCard } from 'quasar';
 import EnergyDatacenterDetailForm from 'src/components/energy/EnergyDatacenterDetailForm.vue';
 import type { DatacenterDraft } from 'src/models/Datacenter/schema';
+import { useSurveyDataStore } from 'src/stores/surveyData';
 import type { DialogOptions } from 'src/types/ui';
 import { focusAndPulseField } from 'src/utils/error-navigation';
 import { formatDatacenterName } from 'src/utils/format';
 
 const emit = defineEmits<{ close: [rowId: string] }>();
+const surveyData = useSurveyDataStore();
 
 const row = ref<DatacenterDraft>();
 /** The store row the draft was cloned from; `row` is a throwaway copy in edit mode. */
@@ -129,6 +136,7 @@ function onShow(): void {
 function save(): void {
     if (!isReadonly.value && row.value && targetRow) {
         Object.assign(targetRow, cloneRow(row.value));
+        surveyData.autosave();
     }
     open.value = false;
 }

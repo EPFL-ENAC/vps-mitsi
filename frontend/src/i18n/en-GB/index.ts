@@ -5,6 +5,8 @@ export default {
     commonSave: 'Save',
     commonYes: 'Yes',
     commonNo: 'No',
+    // --- Not found page ---
+    notFoundCode: '404',
     // --- Welcome page ---
     welcomeEyebrow: 'Assessment workflow · LCA of an IT service',
     welcomeTitle: 'Assess the carbon footprint of your IT service',
@@ -22,12 +24,13 @@ export default {
     welcomeStepInventory: 'Hardware inventory',
     welcomeStepEnergy: 'Energy consumption',
     welcomeFootnote:
-        'Your draft is stored only in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
+        'Your draft is automatically saved in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
     // --- Main layout (header, nav rail, footer) ---
     mainMenuAriaLabel: 'Menu',
+    mainLogoAlt: 'EPFL',
+    mainBrand: 'MITSI',
     mainTagline: 'IT service carbon impact assessment',
-    mainSaveFailed:
-        'Could not save the assessment. Check invalid fields and available browser storage, then try again.',
+    mainSaveFailed: 'Could not save the draft in this browser. Try saving again.',
     mainSave: 'Save',
     mainExport: 'Export',
     mainExportSuccess: 'File successfully downloaded.',
@@ -44,13 +47,17 @@ export default {
     exportDialogCommentPlaceholder: 'Anything worth noting about this export',
     exportDialogCancel: 'Cancel',
     exportDialogConfirm: 'Export',
-    mainImport: 'IMPORT',
+    mainImport: 'Import',
     mainImportWarningTitle: 'Import will replace the draft',
+    mainImportWarningTitleEmptyFile: 'Import will replace the draft with an empty one',
     mainImportWarning:
         'Your current assessment will be deleted. Use Export first if you want to keep it.',
     mainImportSuccess: 'Assessment imported successfully.',
     mainImportEmpty: 'Assessment imported, but the file contains no survey data.',
     mainImportFailed: 'Import failed: the file is not a valid assessment file.',
+    mainImportTooLarge: 'Import failed: the file exceeds {max} MB.',
+    mainCancel: 'Cancel',
+    mainReplace: 'Replace',
     mainImportWarningEmptyFile:
         'The selected file contains NO SURVEY DATA. Your current assessment will be deleted and replaced with an empty one. Use Export first if you want to keep it.',
     mainNavWelcome: 'Welcome',
@@ -74,6 +81,8 @@ export default {
     mainFooterPerFu: 'Per functional unit: {value}',
     mainFooterSavedAt: 'Last saved: {dateTime}',
     mainFooterNeverSaved: 'Never saved',
+    mainFooterSaveFailed: 'Draft save failed. Use Save to retry.',
+    mainFooterDraftUnreadable: 'Could not restore the stored draft. Save to replace it.',
     mainFooterExportedAt: 'Exported {timeAgo}',
     mainTimeAgoJustNow: 'just now',
     mainTimeAgoMinutes: '{n} min ago',
@@ -94,20 +103,33 @@ export default {
         },
     },
     // --- Scope page ---
+    scope: {
+        organizationName: 'Name of the organization',
+        assessors: 'People working on the evaluation',
+        serviceName: 'Name of the IT service',
+        function: 'Function',
+        functionalUnit: 'Functional unit',
+        lifespanYears: 'Service lifespan',
+        resourceTypeOther: 'Resource name',
+        usageDuration: 'Usage duration',
+        timeUnit: 'Time unit',
+        resourceCount: 'Resource count',
+        resourceType: 'Resource type',
+        manualFleetCount: 'Total fleet count',
+    },
     scopePageTitle: 'Scope of the assessment',
     scopeBlockFirstHint:
         'Complete this block first — it defines the datacenters and the functional unit the rest of the assessment refers to.',
     // General (report-only zone)
     scopeGeneralTitle: 'General',
-    scopeOrganizationLabel: 'Name of the organization',
-    scopeAssessorsLabel: 'People working on the evaluation',
-    scopeServiceNameLabel: 'Name of the IT service',
     scopeServiceNameTooltip: 'For example: HPC service',
     // Function
     scopeFunctionTitle: 'Function',
-    scopeFunctionLabel: 'Function',
+    scopeFunctionSectionTooltip:
+        'Specifies the type of service provided (for example: compute service using CPUs, hot storage service using SSD disks)',
     scopeFunctionTooltip: 'For example: Computing service using GPU nodes (H100)',
-    scopeFunctionalUnitLabel: 'Functional unit',
+    scopeFuSectionTooltip:
+        'Allows to quantify the function by specifying the type and the quantity of resource that primarily perform the service.',
     scopeFuBefore: 'Usage of',
     scopeFuMiddle: 'of the service with',
     scopeFuSentence: 'Usage of {duration} {unit} of the service with {count} {type}',
@@ -125,7 +147,6 @@ export default {
         RAM: 'RAM',
         Other: 'Other',
     },
-    scopeFuResourceTypeOtherPlaceholder: 'Resource name',
     scopeFuResourceTypeOtherTooltip: 'e.g. sessions — the custom resource of one usage',
     scopeFuManualFleetCountTooltip:
         'Total quantity of this resource active across the entire infrastructure',
@@ -141,8 +162,7 @@ export default {
         comment: 'Comment',
         usedBy: 'Used by',
     },
-    scopeDcColumnsTooltip:
-        'Identify each datacenter of the service boundary — abbreviation, full name, comment. Lines can be added, edited and deleted; deletion is blocked while hardware references the datacenter.',
+    scopeDcColumnsTooltip: 'Identify the datacenters hosting the service',
     scopeDcAdd: 'Add',
     scopeDcDelete: 'Delete',
     scopeDcUsedByNone: '—',
@@ -180,7 +200,7 @@ export default {
     scopeBndDelete: 'Delete',
     // Lifespan
     scopeLifespanTitle: 'Lifespan',
-    scopeLifespanLabel: 'Service lifespan',
+    scopeLifespanTooltip: 'Specifies the service lifetime',
     scopeLifespanYears: 'years',
     // --- Hardware inventory page ---
     inventoryPageTitle: 'Embodied emissions — hardware inventory',
@@ -189,9 +209,9 @@ export default {
     inventoryNoScopeHint: 'Complete the “Scope” block first to unlock the fields.',
     inventoryStats: '{rows} items · {elements} elements · {total} kgCO₂e',
     inventoryWarningBar:
-        '⚠ {n} rows are missing a mandatory value. Missing measurements are shown as unavailable; affected totals remain unavailable until the required values are supplied.',
+        '{n} rows are missing a mandatory value. Missing measurements are shown as unavailable; affected totals remain unavailable until the required values are supplied.',
     inventoryFooter: 'Total embodied — {n} second-hand element(s) excluded',
-    inventoryAddRow: '+ Add row',
+    inventoryAddRow: '+ Add hardware',
     inventoryDeleteRow: 'Delete',
     inventoryViewRow: 'View',
     inventoryEditRow: 'Edit',
@@ -204,6 +224,7 @@ export default {
     inventoryModeReadonly: 'Read-only',
     inventoryModeEditing: 'Editing',
     inventoryDialogUntitledItem: 'Untitled {category}',
+    inventoryDialogSave: 'Save and close',
     inventoryGroups: {
         general: 'General',
         impact: 'Impact (∑)',
@@ -213,6 +234,8 @@ export default {
         gpu: 'GPU',
         network: 'Network & PSU',
     },
+    inventoryGeneralTooltip: 'Describe one specific IT hardware',
+    inventoryImpactTooltip: 'Report CO₂ emissions for this IT hardware',
     inventoryColumns: {
         // General columns
         category: 'Category',
@@ -244,7 +267,7 @@ export default {
         storageSize: 'Storage – size (GB)',
         storageTotal: 'Storage – total (GB)',
         storageTechnology: 'Storage technology',
-        storageCasing: 'Storage casing (inch)',
+        storageCasing: 'Storage casing',
         // GPU columns
         gpuName: 'GPU – name',
         gpuQuantity: 'GPU – quantity (nb)',
@@ -281,8 +304,8 @@ export default {
     energyNoDatacentersHint: 'No datacenters defined yet — add them in the “Scope” block first.',
     // Usage monitoring period
     energyMonitorTitle: 'Usage monitoring period',
-    energyMonitorUnitLabel: 'Unit',
-    energyMonitorValueLabel: 'Period value',
+    energyMonitorTooltip:
+        'The period during which the amount of energy emitted by the service is reported',
     energyMonitorCommentLabel: 'Comment',
     energyMonitorUnit_day: 'day',
     energyMonitorUnit_week: 'week',
@@ -292,7 +315,14 @@ export default {
     energyDcTitle: 'Datacenters’ information',
     energyDcColumnsTooltip:
         'Per datacenter, record the grid carbon intensity (gCO₂/kWh), the optional PUE, and the electricity consumed (kWh) over the monitoring period. Clear resets the energy information and keeps the datacenter in the table.',
+    energyLocationTooltip: 'Countries or regions where the datacenter is located',
+    energyCarbonIntensityTooltip:
+        'Quantity of CO₂ emissions released to produce a kilowatt hour (kWh)',
+    energyPueTooltip: 'Power usage effectiveness of the datacenter',
+    energyConsumptionTooltip: "Energy consumed by the service's IT hardware in the datacenter",
     energyColumns: {
+        unit: 'Unit',
+        value: 'Number of unit',
         datacenter: 'Datacenter',
         comment: 'Datacenter comment',
         location: 'Location',

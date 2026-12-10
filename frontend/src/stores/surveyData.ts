@@ -1,44 +1,49 @@
 /** Editable survey inputs, validation, progress, and browser persistence. */
 import { LocalStorage } from 'quasar';
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { z } from 'zod';
 
 import {
     MITSI_SCHEMA_VERSION,
-    type MitsiState,
-    MitsiStateDraftSchema,
+    AssessmentAnswersSchema,
+    type AssessmentDraft,
+    AssessmentShapeSchema,
+    createAssessmentDraft,
 } from 'src/models/MitsiState/schema';
-import { isStateEmpty, PersistedAssessmentSchema } from 'src/models/MitsiState/utils';
+import { isStateEmpty } from 'src/models/MitsiState/utils';
 import type { BlockStatus } from 'src/types/ui';
 import {
     type DatacenterDraft,
     DatacenterEnergySchema,
-    DatacenterEnergyDraftSchema,
-    DatacenterDraftSchema,
+    DatacenterEnergyAnswersSchema,
+    DatacenterAnswersSchema,
     DatacenterGeneralInfoSchema,
 } from 'src/models/Datacenter/schema';
 import {
     type HardwareItem,
-    HardwareItemDraftSchema,
+    HardwareItemAnswersSchema,
     HardwareItemSchema,
 } from 'src/models/HardwareItem/schema';
 import { type MonitoringPeriod, MonitoringPeriodSchema } from 'src/models/MonitoringPeriod/schema';
 import {
     type Scope,
-    BoundaryItemDraftSchema,
+    BoundaryItemAnswersSchema,
     BoundaryItemSchema,
     ScopeSchema,
-    ScopeDraftSchema,
 } from 'src/models/Scope/schema';
 import {
     type UnderlyingService,
     UnderlyingServiceSchema,
 } from 'src/models/UnderlyingService/schema';
 import type { ExportMetadataInput } from 'src/models/ExportMetadata/schema';
+import { requireBrowserStorage } from 'src/utils/storage';
 
 /** Storage key used for browser persistence. */
 export const MITSI_STORAGE_KEY = 'mitsi-assessment';
+
+/** Upper bound accepted for an imported assessment file (100 MB). */
+export const MAX_IMPORT_BYTES = 100 * 1024 * 1024;
 
 export type DatacenterDeletionBlock = { hardwareRowCount: number };
 
@@ -49,10 +54,11 @@ export type RemoveDatacenterResult =
 
 /** Browser persistence metadata stays separate from the exported assessment. */
 const StoredDraftSchema = z.object({
-    assessment: PersistedAssessmentSchema,
+    assessment: AssessmentShapeSchema,
     savedAt: z.number().int().min(0).max(8.64e15).nullable().catch(null),
 });
 type StoredDraft = z.infer<typeof StoredDraftSchema>;
+type SaveStatus = 'idle' | 'failed' | 'unreadable';
 
 function statusFor(requiredInputsAreValid: boolean, hasUserInput: boolean): BlockStatus {
     if (requiredInputsAreValid) return 'complete';
@@ -61,7 +67,7 @@ function statusFor(requiredInputsAreValid: boolean, hasUserInput: boolean): Bloc
 }
 
 export const useSurveyDataStore = defineStore('surveyData', () => {
-    const initial = MitsiStateDraftSchema.parse({});
+    const initial = createAssessmentDraft();
     const scope = ref<Scope>(initial.scope);
     const hardware = ref<HardwareItem[]>(initial.hardware);
     const monitoringPeriod = ref<MonitoringPeriod>({ ...initial.monitoringPeriod });
@@ -71,6 +77,9 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
     const underlyingServices = ref<UnderlyingService[]>(initial.underlyingServices);
     const savedAt = ref<number | null>(null);
     const exportedAt = ref<number | null>(null);
+    const saveStatus = ref<SaveStatus>('idle');
+
+    let lastSavedSnapshot = JSON.stringify(AssessmentShapeSchema.parse(initial));
 
     // ── Getters ──────────────────────────────────────────────────────────────
     const isScopeValid = computed<boolean>(
@@ -112,7 +121,7 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
     });
 
     // Compare against separate defaults: editable refs must never mutate the baseline.
-    const scopeDefaults = ScopeDraftSchema.parse({});
+    const scopeDefaults = createAssessmentDraft().scope;
     const scopeHasUserInput = computed(() => {
         const current = scope.value;
         const fu = current.functionalUnit;
@@ -207,44 +216,77 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
 
     // ── Persistence (client-side, Quasar LocalStorage) ───────────────────────
     function loadFromStorage(): void {
-        const raw: unknown = LocalStorage.getItem(MITSI_STORAGE_KEY);
-        const parsed = StoredDraftSchema.safeParse(raw);
-        if (!parsed.success) return;
+        try {
+            const raw: unknown = LocalStorage.getItem(MITSI_STORAGE_KEY);
+            if (raw === null) return;
 
-        applyState(parsed.data.assessment);
-        savedAt.value = parsed.data.savedAt;
+            const stored = StoredDraftSchema.parse(raw);
+            applyState(stored.assessment);
+            lastSavedSnapshot = JSON.stringify(stored.assessment);
+            savedAt.value = stored.savedAt;
+            saveStatus.value = 'idle';
+        } catch {
+            saveStatus.value = 'unreadable';
+        }
     }
 
-    function persistDraft(assessment: MitsiState): void {
+    function persistDraft(draft: AssessmentDraft, skipUnchanged = false): void {
+        const assessment = AssessmentShapeSchema.parse(draft);
+        const snapshot = JSON.stringify(assessment);
+        if (skipUnchanged && snapshot === lastSavedSnapshot) return;
+
+        requireBrowserStorage();
         const timestamp = Date.now();
         LocalStorage.set(MITSI_STORAGE_KEY, {
             assessment,
             savedAt: timestamp,
         } satisfies StoredDraft);
+        lastSavedSnapshot = snapshot;
         savedAt.value = timestamp;
+        saveStatus.value = 'idle';
     }
 
-    function saveToStorage(): boolean {
-        const parsed = MitsiStateDraftSchema.safeParse(buildState());
-        if (!parsed.success) return false;
+    function saveCurrentDraft(skipUnchanged: boolean): boolean {
         try {
-            persistDraft(parsed.data);
+            persistDraft(buildState(), skipUnchanged);
             return true;
         } catch {
+            markSaveFailed();
             return false;
         }
     }
 
+    function saveToStorage(): boolean {
+        return saveCurrentDraft(false);
+    }
+
+    function autosave(): void {
+        if (saveStatus.value !== 'unreadable') saveCurrentDraft(true);
+    }
+
+    function markSaveFailed(): void {
+        if (saveStatus.value !== 'unreadable') saveStatus.value = 'failed';
+    }
+
     function reset(): void {
-        applyState(MitsiStateDraftSchema.parse({}));
+        try {
+            requireBrowserStorage();
+            LocalStorage.remove(MITSI_STORAGE_KEY);
+        } catch {
+            markSaveFailed();
+            return;
+        }
+        const draft = createAssessmentDraft();
+        applyState(draft);
+        lastSavedSnapshot = JSON.stringify(AssessmentShapeSchema.parse(draft));
         savedAt.value = null;
         exportedAt.value = null;
-        LocalStorage.remove(MITSI_STORAGE_KEY);
+        saveStatus.value = 'idle';
     }
 
     // ── Import / export (versioned JSON) ─────────────────────────────────────
     function exportJson(metadata: ExportMetadataInput): string {
-        const state = MitsiStateDraftSchema.parse({
+        const state = AssessmentAnswersSchema.parse({
             metadata: {
                 ...metadata,
                 exportedAt: new Date().toISOString(),
@@ -257,8 +299,9 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
     }
 
     function importJson(json: string): boolean {
+        if (json.length > MAX_IMPORT_BYTES) return false;
         try {
-            const parsed = PersistedAssessmentSchema.safeParse(JSON.parse(json));
+            const parsed = AssessmentAnswersSchema.safeParse(JSON.parse(json));
             if (!parsed.success) return false;
             persistDraft(parsed.data);
             applyState(parsed.data);
@@ -288,32 +331,32 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
     function clearDatacenterEnergy(id: string): boolean {
         const dc = datacenters.value.find((dc) => dc.id === id);
         if (!dc) return false;
-        dc.energy = DatacenterEnergyDraftSchema.parse({});
+        dc.energy = DatacenterEnergyAnswersSchema.parse({});
         return true;
     }
 
     function addDatacenter(): string {
-        const dc = DatacenterDraftSchema.parse({ id: crypto.randomUUID() });
+        const dc = DatacenterAnswersSchema.parse({ id: crypto.randomUUID() });
         datacenters.value.push(dc);
         return dc.id;
     }
 
     /** Appends a blank hardware row and returns it so the caller can open it. */
     function addHardwareItem(): HardwareItem {
-        const item = HardwareItemDraftSchema.parse({ id: crypto.randomUUID() });
+        const item = reactive(HardwareItemAnswersSchema.parse({ id: crypto.randomUUID() }));
         hardware.value.push(item);
         return item;
     }
 
     /** Creates a blank included/excluded boundary row (fresh uuid). */
     function addBoundaryItem(which: 'included' | 'excluded'): void {
-        const item = BoundaryItemDraftSchema.parse({ id: crypto.randomUUID() });
+        const item = BoundaryItemAnswersSchema.parse({ id: crypto.randomUUID() });
         if (which === 'included') scope.value.includedItems.push(item);
         else scope.value.excludedItems.push(item);
     }
 
     // ── Internal helpers ─────────────────────────────────────────────────────
-    function buildState(): MitsiState {
+    function buildState(): AssessmentDraft {
         return {
             schemaVersion: MITSI_SCHEMA_VERSION,
             scope: scope.value,
@@ -327,7 +370,7 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
     }
 
     /** Applies a validated assessment to the editable refs. */
-    function applyState(state: MitsiState): void {
+    function applyState(state: AssessmentDraft): void {
         scope.value = state.scope;
         hardware.value = state.hardware;
         monitoringPeriod.value = state.monitoringPeriod;
@@ -347,6 +390,7 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
         underlyingServices,
         savedAt,
         exportedAt,
+        saveStatus,
         isScopeValid,
         missingMandatoryHardware,
         scopeCompletedStepCount,
@@ -357,6 +401,7 @@ export const useSurveyDataStore = defineStore('surveyData', () => {
         resultsStatus,
         loadFromStorage,
         saveToStorage,
+        autosave,
         reset,
         exportJson,
         importJson,

@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createI18n } from 'vue-i18n';
+import { createPinia } from 'pinia';
 import { Quasar } from 'quasar';
 import { z } from 'zod';
 import ZodValidatedNumberInput from '../src/components/inputs/ZodValidatedNumberInput.vue';
 import ZodValidatedTextInput from '../src/components/inputs/ZodValidatedTextInput.vue';
+import ZodValidatedSelect from '../src/components/inputs/ZodValidatedSelect.vue';
 import { DatacenterEnergySchema } from '../src/models/Datacenter/schema.ts';
 import { HardwareItemSchema } from '../src/models/HardwareItem/schema.ts';
+import { useSurveyDataStore } from '../src/stores/surveyData.ts';
 import en from '../src/i18n/en-GB/index.ts';
 
 /** Render the real Quasar input and capture its public API, without a DOM stub. */
@@ -16,6 +19,7 @@ async function renderInput(component, props, slots = {}) {
     let input;
     const updates = [];
     const context = { req: { headers: {} } };
+    const pinia = createPinia();
     const app = createSSRApp({
         render: () =>
             h(
@@ -31,15 +35,38 @@ async function renderInput(component, props, slots = {}) {
     app.mixin({
         created() {
             // eslint-disable-next-line @typescript-eslint/no-this-alias -- capture the rendered instance
-            if (this.$options.name === 'QInput') input = this;
+            if (this.$options.name === 'QInput' || this.$options.name === 'QSelect') input = this;
         },
     });
     app.use(Quasar, {}, context);
+    app.use(pinia);
     app.use(createI18n({ legacy: false, locale: 'en', messages: { en } }));
     const html = await renderToString(app, context);
     assert.ok(input);
-    return { html, input, updates };
+    return { html, input, updates, store: useSurveyDataStore(pinia) };
 }
+
+test('field wrappers autosave on blur by default and forward the blur event with either setting', async (t) => {
+    const blurEvent = new Event('blur');
+    for (const [component, schema] of [
+        [ZodValidatedNumberInput, HardwareItemSchema.shape.quantity],
+        [ZodValidatedTextInput, z.string()],
+        [ZodValidatedSelect, HardwareItemSchema.shape.category],
+    ]) {
+        for (const options of [{}, { autosaveOnBlur: false }]) {
+            const forwarded = [];
+            const { input, store } = await renderInput(component, {
+                schema,
+                ...options,
+                onBlur: (event) => forwarded.push(event),
+            });
+            const autosave = t.mock.method(store, 'autosave', () => {});
+            input.$emit('blur', blurEvent);
+            assert.equal(autosave.mock.callCount(), options.autosaveOnBlur === false ? 0 : 1);
+            assert.deepEqual(forwarded, [blurEvent]);
+        }
+    }
+});
 
 test('number inputs convert values without clamping, defaulting or losing clear values', async () => {
     const { input, updates } = await renderInput(ZodValidatedNumberInput, {

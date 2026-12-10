@@ -1,35 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-    BoundaryItemDraftSchema,
-    ScopeDraftSchema,
+    BoundaryItemAnswersSchema,
+    ScopeAnswersSchema,
     ScopeSchema,
 } from '../src/models/Scope/schema.ts';
 import {
-    DatacenterDraftSchema,
-    DatacenterGeneralInfoDraftSchema,
+    DatacenterAnswersSchema,
+    DatacenterGeneralInfoAnswersSchema,
     DatacenterGeneralInfoSchema,
-    DatacenterEnergyDraftSchema,
+    DatacenterEnergyAnswersSchema,
     DatacenterEnergySchema,
 } from '../src/models/Datacenter/schema.ts';
 import {
-    FunctionalUnitDraftSchema,
+    FunctionalUnitAnswersSchema,
     FunctionalUnitSchema,
     ResourceTypeSchema,
 } from '../src/models/FunctionalUnit/schema.ts';
 import {
     HardwareCategorySchema,
-    HardwareItemDraftSchema,
+    HardwareItemAnswersSchema,
     HardwareItemSchema,
 } from '../src/models/HardwareItem/schema.ts';
 import {
     MITSI_SCHEMA_VERSION,
-    MitsiStateDraftSchema,
-    MitsiStateSchema,
+    AssessmentAnswersSchema,
+    AssessmentShapeSchema,
+    CompleteAssessmentSchema,
+    createAssessmentDraft,
 } from '../src/models/MitsiState/schema.ts';
-import { MonitoringPeriodDraftSchema } from '../src/models/MonitoringPeriod/schema.ts';
-import { UnderlyingServiceDraftSchema } from '../src/models/UnderlyingService/schema.ts';
-import { PersistedAssessmentSchema } from '../src/models/MitsiState/utils.ts';
+import { MonitoringPeriodAnswersSchema } from '../src/models/MonitoringPeriod/schema.ts';
+import { UnderlyingServiceAnswersSchema } from '../src/models/UnderlyingService/schema.ts';
 import { nullableNumber } from '../src/models/shared/schema.ts';
 import { validEnergy, validHardware } from './helpers/survey-fixtures.mjs';
 
@@ -43,7 +44,7 @@ test('canonical and draft hardware schemas strip derived capacity totals', () =>
         storageQuantity: 2,
         storageSize: 1000,
     };
-    for (const schema of [HardwareItemSchema, HardwareItemDraftSchema]) {
+    for (const schema of [HardwareItemSchema, HardwareItemAnswersSchema]) {
         assert.deepEqual(
             schema.parse({ ...hardware, memoryTotalGb: 999, storageTotal: 999 }),
             hardware,
@@ -79,20 +80,20 @@ test('hardware categories declare the custom "other" option and keep its name op
     assert.equal(HardwareItemSchema.safeParse({ ...hardware, categoryOther: 42 }).success, false);
 
     // Drafts default the custom name to '' so a blank row stays round-trippable.
-    assert.equal(HardwareItemDraftSchema.parse({}).categoryOther, '');
+    assert.equal(HardwareItemAnswersSchema.parse({}).categoryOther, '');
     assert.equal(
-        HardwareItemDraftSchema.parse({ category: 'other', categoryOther: '' }).categoryOther,
+        HardwareItemAnswersSchema.parse({ category: 'other', categoryOther: '' }).categoryOther,
         '',
     );
     assert.equal(
-        HardwareItemDraftSchema.parse({ category: 'other', categoryOther: 'Rack PDU' })
+        HardwareItemAnswersSchema.parse({ category: 'other', categoryOther: 'Rack PDU' })
             .categoryOther,
         'Rack PDU',
     );
 });
 
 test('blank assessment and entity defaults retain their persisted shape', () => {
-    assert.deepEqual(MitsiStateDraftSchema.parse({}), {
+    assert.deepEqual(createAssessmentDraft(), {
         schemaVersion: MITSI_SCHEMA_VERSION,
         scope: {
             organizationName: '',
@@ -118,7 +119,7 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         includeUnderlyingServices: false,
         underlyingServices: [],
     });
-    assert.deepEqual(jsonRoundTrip(HardwareItemDraftSchema.parse({})), {
+    assert.deepEqual(jsonRoundTrip(HardwareItemAnswersSchema.parse({})), {
         id: '',
         category: 'server',
         categoryOther: '',
@@ -126,7 +127,6 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         quantity: null,
         datacenterId: '',
         isSecondHand: false,
-        impactManufacturing: null,
         impactManufacturingDistributionEol: null,
         cpuQuantity: null,
         memoryQuantity: null,
@@ -135,7 +135,7 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         storageSize: null,
         gpuQuantity: null,
     });
-    assert.deepEqual(jsonRoundTrip(DatacenterEnergyDraftSchema.parse({})), {
+    assert.deepEqual(jsonRoundTrip(DatacenterEnergyAnswersSchema.parse({})), {
         comment: '',
         location: '',
         locationComment: '',
@@ -146,7 +146,7 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
         energyConsumption: null,
         energyComment: '',
     });
-    assert.deepEqual(UnderlyingServiceDraftSchema.parse({}), {
+    assert.deepEqual(UnderlyingServiceAnswersSchema.parse({}), {
         id: '',
         name: '',
         usageDescription: '',
@@ -156,15 +156,14 @@ test('blank assessment and entity defaults retain their persisted shape', () => 
 
 test('every draft can parse its own defaults after JSON serialization', () => {
     for (const schema of [
-        FunctionalUnitDraftSchema,
-        DatacenterGeneralInfoDraftSchema,
-        DatacenterEnergyDraftSchema,
-        BoundaryItemDraftSchema,
-        ScopeDraftSchema,
-        HardwareItemDraftSchema,
-        MonitoringPeriodDraftSchema,
-        UnderlyingServiceDraftSchema,
-        MitsiStateDraftSchema,
+        FunctionalUnitAnswersSchema,
+        DatacenterGeneralInfoAnswersSchema,
+        DatacenterEnergyAnswersSchema,
+        BoundaryItemAnswersSchema,
+        ScopeAnswersSchema,
+        HardwareItemAnswersSchema,
+        MonitoringPeriodAnswersSchema,
+        UnderlyingServiceAnswersSchema,
     ]) {
         const blank = schema.parse({});
         assert.deepEqual(jsonRoundTrip(schema.parse(jsonRoundTrip(blank))), jsonRoundTrip(blank));
@@ -172,7 +171,8 @@ test('every draft can parse its own defaults after JSON serialization', () => {
 });
 
 test('partial drafts retain blank required strings and empty numeric fields', () => {
-    const partial = MitsiStateDraftSchema.parse({
+    const partial = AssessmentAnswersSchema.parse({
+        schemaVersion: MITSI_SCHEMA_VERSION,
         scope: {
             organizationName: 'EPFL',
             includedItems: [{ type: 'IT' }],
@@ -182,29 +182,83 @@ test('partial drafts retain blank required strings and empty numeric fields', ()
     });
     assert.equal(partial.datacenters[0].energy.location, '');
     assert.equal(partial.datacenters[0].energy.carbonIntensity, null);
-    assert.deepEqual(MitsiStateDraftSchema.parse(jsonRoundTrip(partial)), partial);
-    assert.deepEqual(PersistedAssessmentSchema.parse(jsonRoundTrip(partial)), partial);
-    assert.equal(MitsiStateSchema.safeParse(partial).success, false);
+    assert.deepEqual(AssessmentAnswersSchema.parse(jsonRoundTrip(partial)), partial);
+    assert.deepEqual(AssessmentShapeSchema.parse(jsonRoundTrip(partial)), partial);
+    assert.equal(CompleteAssessmentSchema.safeParse(partial).success, false);
     assert.equal(HardwareItemSchema.safeParse(partial.hardware[0]).success, false);
     assert.equal(DatacenterEnergySchema.safeParse(partial.datacenters[0].energy).success, false);
 
     // Filled energy also round-trips unchanged.
-    const filled = MitsiStateDraftSchema.parse({
+    const filled = AssessmentAnswersSchema.parse({
         ...partial,
         datacenters: [{ ...partial.datacenters[0], energy: validEnergy() }],
     });
     assert.deepEqual(
-        jsonRoundTrip(MitsiStateDraftSchema.parse(jsonRoundTrip(filled))),
+        jsonRoundTrip(AssessmentAnswersSchema.parse(jsonRoundTrip(filled))),
         jsonRoundTrip(filled),
     );
 });
 
+test('assessment shape, answers, and complete validation distinguish invalid and blank answers', () => {
+    const draft = AssessmentAnswersSchema.parse({
+        schemaVersion: MITSI_SCHEMA_VERSION,
+        scope: {
+            organizationName: 'EPFL',
+            assessors: 'Assessor',
+            serviceName: 'Service',
+            function: 'Research',
+            lifespanYears: 1,
+            functionalUnit: { usageDuration: 1, resourceCount: 1, resourceType: 'CPU' },
+        },
+        monitoringPeriod: { value: 1 },
+        hardware: [validHardware()],
+        datacenters: [
+            {
+                id: 'dc1',
+                generalInfo: { name: 'First', abbreviation: 'DC' },
+                energy: validEnergy(),
+            },
+        ],
+    });
+
+    for (const [quantity, answers, complete] of [
+        [0, false, false],
+        [null, true, false],
+        [2, true, true],
+        ['abc', false, false],
+    ]) {
+        draft.hardware[0].quantity = quantity;
+        assert.equal(
+            AssessmentShapeSchema.parse(jsonRoundTrip(draft)).hardware[0].quantity,
+            quantity,
+        );
+        assert.equal(AssessmentAnswersSchema.safeParse(draft).success, answers);
+        assert.equal(CompleteAssessmentSchema.safeParse(draft).success, complete);
+    }
+
+    draft.hardware[0].quantity = 2;
+    draft.hardware[0].category = 'unknown';
+    assert.equal(AssessmentShapeSchema.parse(draft).hardware[0].category, 'unknown');
+    assert.equal(AssessmentAnswersSchema.safeParse(draft).success, false);
+
+    delete draft.hardware[0].quantity;
+    assert.equal(AssessmentShapeSchema.safeParse(draft).success, false);
+    assert.equal(
+        AssessmentShapeSchema.safeParse({ schemaVersion: MITSI_SCHEMA_VERSION }).success,
+        false,
+    );
+    assert.deepEqual(
+        AssessmentAnswersSchema.parse({ schemaVersion: MITSI_SCHEMA_VERSION }),
+        createAssessmentDraft(),
+    );
+});
+
 test('default factories do not share nested objects or arrays', () => {
-    const first = MitsiStateDraftSchema.parse({});
-    const second = MitsiStateDraftSchema.parse({});
+    const first = createAssessmentDraft();
+    const second = createAssessmentDraft();
     first.scope.functionalUnit.usageDuration = 4;
-    first.datacenters.push(DatacenterDraftSchema.parse({ id: 'dc1' }));
-    first.hardware.push(HardwareItemDraftSchema.parse({}));
+    first.datacenters.push(DatacenterAnswersSchema.parse({ id: 'dc1' }));
+    first.hardware.push(HardwareItemAnswersSchema.parse({}));
     first.monitoringPeriod.value = 3;
     assert.equal(second.scope.functionalUnit.usageDuration, null);
     assert.deepEqual(second.datacenters, []);
@@ -214,10 +268,10 @@ test('default factories do not share nested objects or arrays', () => {
 
 test('numeric drafts do not admit negative, fractional or mistyped quantities', () => {
     for (const quantity of [-1, 0.5, '2', Infinity, NaN]) {
-        assert.equal(HardwareItemDraftSchema.safeParse({ quantity }).success, false);
+        assert.equal(HardwareItemAnswersSchema.safeParse({ quantity }).success, false);
         assert.equal(HardwareItemSchema.shape.quantity.safeParse(quantity).success, false);
     }
-    assert.equal(HardwareItemDraftSchema.safeParse({ quantity: 0 }).success, false);
+    assert.equal(HardwareItemAnswersSchema.safeParse({ quantity: 0 }).success, false);
     assert.equal(HardwareItemSchema.shape.quantity.safeParse(0).success, false);
     for (const field of [
         'cpuQuantity',
@@ -227,8 +281,8 @@ test('numeric drafts do not admit negative, fractional or mistyped quantities', 
         'storageSize',
         'gpuQuantity',
     ]) {
-        assert.equal(HardwareItemDraftSchema.safeParse({ [field]: 0.5 }).success, false);
-        assert.equal(HardwareItemDraftSchema.safeParse({ [field]: -1 }).success, false);
+        assert.equal(HardwareItemAnswersSchema.safeParse({ [field]: 0.5 }).success, false);
+        assert.equal(HardwareItemAnswersSchema.safeParse({ [field]: -1 }).success, false);
     }
 });
 
@@ -246,25 +300,33 @@ test('invalid supplied values cannot fall back to defaults', () => {
         { datacenters: [{ id: 'dc1', energy: { pue: -1 } }] },
         { schemaVersion: MITSI_SCHEMA_VERSION + 1 },
     ])
-        assert.equal(MitsiStateDraftSchema.safeParse(raw).success, false, JSON.stringify(raw));
+        assert.equal(
+            AssessmentAnswersSchema.safeParse({ schemaVersion: MITSI_SCHEMA_VERSION, ...raw })
+                .success,
+            false,
+            JSON.stringify(raw),
+        );
 });
 
-test('cleared numeric drafts normalize; optional PUE stays optional during validation', () => {
+test('cleared numeric drafts normalize and optional numbers accept blanks', () => {
+    const manufacturingImpact = HardwareItemSchema.shape.impactManufacturing;
     for (const empty of ['', null, undefined]) {
-        assert.equal(HardwareItemDraftSchema.parse({ quantity: empty }).quantity, null);
-        assert.equal(ScopeDraftSchema.parse({ lifespanYears: empty }).lifespanYears, null);
-        assert.equal(DatacenterEnergyDraftSchema.parse({ pue: empty }).pue, null);
+        assert.equal(HardwareItemAnswersSchema.parse({ quantity: empty }).quantity, null);
+        assert.equal(ScopeAnswersSchema.parse({ lifespanYears: empty }).lifespanYears, null);
+        assert.equal(DatacenterEnergyAnswersSchema.parse({ pue: empty }).pue, null);
         assert.equal(DatacenterEnergySchema.shape.pue.safeParse(empty).success, true);
         assert.equal(
-            HardwareItemDraftSchema.parse({ impactManufacturing: empty }).impactManufacturing,
-            null,
+            HardwareItemAnswersSchema.parse({ impactManufacturing: empty }).impactManufacturing,
+            undefined,
         );
-        assert.equal(HardwareItemSchema.shape.impactManufacturing.safeParse(empty).success, false);
+        assert.equal(manufacturingImpact.parse(empty), undefined);
     }
+    assert.equal(manufacturingImpact.parse(0), 0);
+    assert.equal(manufacturingImpact.safeParse(-1).success, false);
 });
 
 test('scope validates its own fields independently of datacenters', () => {
-    const valid = ScopeDraftSchema.parse({
+    const valid = ScopeAnswersSchema.parse({
         organizationName: 'EPFL',
         assessors: 'Assessor',
         serviceName: 'Service',
@@ -277,18 +339,18 @@ test('scope validates its own fields independently of datacenters', () => {
         { assessors: '' },
         { lifespanYears: 0 },
         { functionalUnit: { ...valid.functionalUnit, resourceCount: 0 } },
-        { includedItems: [BoundaryItemDraftSchema.parse({})] },
-        { excludedItems: [BoundaryItemDraftSchema.parse({})] },
+        { includedItems: [BoundaryItemAnswersSchema.parse({})] },
+        { excludedItems: [BoundaryItemAnswersSchema.parse({})] },
     ])
         assert.equal(ScopeSchema.safeParse({ ...valid, ...patch }).success, false);
 });
 
 test('datacenters require IDs and own independent, round-trippable nested drafts', () => {
     for (const id of [undefined, '', null]) {
-        assert.equal(DatacenterDraftSchema.safeParse({ id }).success, false);
+        assert.equal(DatacenterAnswersSchema.safeParse({ id }).success, false);
     }
-    const first = DatacenterDraftSchema.parse({ id: 'a' });
-    const second = DatacenterDraftSchema.parse({ id: 'b' });
+    const first = DatacenterAnswersSchema.parse({ id: 'a' });
+    const second = DatacenterAnswersSchema.parse({ id: 'b' });
     first.generalInfo.name = 'A';
     first.energy.energyConsumption = 0;
     assert.equal(second.generalInfo.name, '');
@@ -298,18 +360,18 @@ test('datacenters require IDs and own independent, round-trippable nested drafts
     assert.equal(DatacenterGeneralInfoSchema.safeParse(first.generalInfo).success, true);
     assert.equal(DatacenterEnergySchema.safeParse(first.energy).success, false);
 
-    assert.deepEqual(DatacenterDraftSchema.parse(jsonRoundTrip(first)), first);
+    assert.deepEqual(DatacenterAnswersSchema.parse(jsonRoundTrip(first)), first);
 
     // Completed energy validates against the canonical schema as well.
-    first.energy = DatacenterEnergyDraftSchema.parse(validEnergy());
-    assert.deepEqual(DatacenterDraftSchema.parse(jsonRoundTrip(first)), first);
+    first.energy = DatacenterEnergyAnswersSchema.parse(validEnergy());
+    assert.deepEqual(DatacenterAnswersSchema.parse(jsonRoundTrip(first)), first);
     assert.equal(DatacenterEnergySchema.safeParse(first.energy).success, true);
 });
 
 test('nullable numbers preserve bounds and distinguish missing values from zero', () => {
     for (const empty of ['', undefined, null]) {
         assert.equal(nullableNumber().parse(empty), null);
-        const energy = DatacenterEnergyDraftSchema.parse({
+        const energy = DatacenterEnergyAnswersSchema.parse({
             carbonIntensity: empty,
             energyConsumption: empty,
             pue: empty,
@@ -323,14 +385,17 @@ test('nullable numbers preserve bounds and distinguish missing values from zero'
     assert.equal(nullableNumber().parse(-2), -2);
     for (const field of ['carbonIntensity', 'energyConsumption', 'pue']) {
         for (const value of [-1, '2', NaN, Infinity, -Infinity]) {
-            assert.equal(DatacenterEnergyDraftSchema.safeParse({ [field]: value }).success, false);
+            assert.equal(
+                DatacenterEnergyAnswersSchema.safeParse({ [field]: value }).success,
+                false,
+            );
         }
     }
-    const energy = DatacenterEnergyDraftSchema.parse(
+    const energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 100, energyConsumption: 0 }),
     );
     assert.equal(DatacenterEnergySchema.safeParse(energy).success, true);
-    assert.equal(DatacenterEnergyDraftSchema.safeParse({ carbonIntensity: 0 }).success, true);
+    assert.equal(DatacenterEnergyAnswersSchema.safeParse({ carbonIntensity: 0 }).success, true);
 
     // Canonical energy still requires string properties, even though they may be empty.
     assert.equal(
@@ -361,11 +426,11 @@ test('nullable numbers preserve bounds and distinguish missing values from zero'
 test('resource selection uses exact enum values while drafts retain an unanswered selection', () => {
     assert.deepEqual(ResourceTypeSchema.options, ['CPU', 'GPU', 'Disk', 'RAM', 'Other']);
     const input = { timeUnit: 'hour', usageDuration: 1, resourceCount: 1 };
-    assert.equal(FunctionalUnitDraftSchema.parse(input).resourceType, '');
+    assert.equal(FunctionalUnitAnswersSchema.parse(input).resourceType, '');
     assert.equal(FunctionalUnitSchema.safeParse(input).success, false);
     for (const resourceType of ['CPU', 'GPU', 'Disk', 'RAM', 'Other']) {
         const custom = resourceType === 'Other';
-        for (const schema of [FunctionalUnitSchema, FunctionalUnitDraftSchema]) {
+        for (const schema of [FunctionalUnitSchema, FunctionalUnitAnswersSchema]) {
             const parsed = schema.safeParse({
                 ...input,
                 resourceType,
@@ -395,7 +460,7 @@ test('resource selection uses exact enum values while drafts retain an unanswere
         assert.deepEqual(parsed.error.issues[0].values, ResourceTypeSchema.options);
         if (resourceType !== '' && resourceType !== undefined) {
             assert.equal(
-                FunctionalUnitDraftSchema.safeParse({ ...input, resourceType }).success,
+                FunctionalUnitAnswersSchema.safeParse({ ...input, resourceType }).success,
                 false,
             );
         }
@@ -434,30 +499,30 @@ test('custom resource fields stay optional on drafts and validate their own shap
     const input = { timeUnit: 'hour', usageDuration: 1, resourceCount: 1, resourceType: 'Other' };
 
     // Drafts stay permissive: an unfinished custom resource is not an error yet.
-    assert.equal(FunctionalUnitDraftSchema.safeParse(input).success, true);
+    assert.equal(FunctionalUnitAnswersSchema.safeParse(input).success, true);
     assert.equal(
-        FunctionalUnitDraftSchema.safeParse({ ...input, resourceTypeOther: '   ' }).success,
+        FunctionalUnitAnswersSchema.safeParse({ ...input, resourceTypeOther: '   ' }).success,
         true,
     );
     assert.equal(
-        FunctionalUnitDraftSchema.safeParse({ ...input, manualFleetCount: '' }).success,
+        FunctionalUnitAnswersSchema.safeParse({ ...input, manualFleetCount: '' }).success,
         true,
     );
     assert.equal(
-        FunctionalUnitDraftSchema.safeParse({ ...input, manualFleetCount: null }).success,
+        FunctionalUnitAnswersSchema.safeParse({ ...input, manualFleetCount: null }).success,
         true,
     );
 
     // A custom name is optional free text and is preserved verbatim.
     for (const resourceTypeOther of ['', '   ', 'seats']) {
-        const parsed = FunctionalUnitDraftSchema.safeParse({ ...input, resourceTypeOther });
+        const parsed = FunctionalUnitAnswersSchema.safeParse({ ...input, resourceTypeOther });
         assert.equal(parsed.success, true, JSON.stringify(resourceTypeOther));
         assert.equal(parsed.data.resourceTypeOther, resourceTypeOther);
     }
 
     // The total, when supplied, must be a positive integer.
     for (const manualFleetCount of [0, 1.5, -1, '4']) {
-        const invalid = FunctionalUnitDraftSchema.safeParse({ ...input, manualFleetCount });
+        const invalid = FunctionalUnitAnswersSchema.safeParse({ ...input, manualFleetCount });
         assert.equal(invalid.success, false, JSON.stringify(manualFleetCount));
         assert.deepEqual(
             invalid.error.issues.map((issue) => issue.path),
@@ -465,7 +530,7 @@ test('custom resource fields stay optional on drafts and validate their own shap
         );
     }
 
-    const valid = FunctionalUnitDraftSchema.safeParse({
+    const valid = FunctionalUnitAnswersSchema.safeParse({
         ...input,
         resourceTypeOther: 'seats',
         manualFleetCount: 4,

@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import { buildFieldSelector, focusAndPulseField } from 'src/utils/error-navigation';
 
 const props = defineProps<{
@@ -48,17 +49,22 @@ defineExpose({ focusField });
 
 <template>
     <div ref="sectionEl">
-        <q-card flat bordered class="assessment-section q-mb-md">
+        <q-card
+            flat
+            bordered
+            class="assessment-section q-mb-md"
+            :class="purpose && `assessment-section--${purpose}`"
+        >
             <q-expansion-item
                 v-model="isOpen"
-                header-class="bg-grey-2"
+                header-class="assessment-section__header"
                 @after-show="focusPendingField"
             >
                 <template #header>
                     <q-item-section class="assessment-section__title">
                         <q-item-label>
                             {{ title }}
-                            <q-tooltip v-if="titleTooltip">{{ titleTooltip }}</q-tooltip>
+                            <InfoTooltip v-if="titleTooltip" :text="titleTooltip" />
                         </q-item-label>
                     </q-item-section>
                     <q-item-section v-if="purpose" side>
@@ -94,12 +100,12 @@ defineExpose({ focusField });
 }
 
 .assessment-section__badge--calculation {
-    background: #fff0f1;
-    color: #c1001a;
+    background: var(--epfl-red-tint);
+    color: var(--epfl-red-text);
 }
 
 .assessment-section__badge--report {
-    background: #eff2f6;
-    color: #48525f;
+    background: var(--epfl-white);
+    color: var(--epfl-grey-700);
 }
 </style>

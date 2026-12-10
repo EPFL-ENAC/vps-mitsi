@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { draftField, draftNumber, optionalNumber } from 'src/models/shared/schema';
+import {
+    EditorNumberSchema,
+    draftField,
+    draftNumber,
+    optionalNumber,
+} from 'src/models/shared/schema';
 
 export const HardwareCategorySchema = z.enum([
     'server',
@@ -16,59 +21,87 @@ export const StorageTechnologySchema = z.enum(['SLC', 'MLC', 'TLC', 'QLC']);
 
 export const StorageCasingSchema = z.enum(['M2', '2.5 inch']);
 
-/** One row of the hardware inventory table. */
-export const HardwareItemSchema = z.object({
+/** Values held by one row of the hardware inventory editor. */
+export const HardwareItemShapeSchema = z.object({
     // UI must generate a uuid when creating a row; '' is only a parse fallback.
     id: z.string(),
 
     // General
-    category: HardwareCategorySchema,
+    category: z.string(),
     categoryOther: z.string().optional(),
-    name: z.string().min(1),
-    rackUnit: optionalNumber(),
-    quantity: z.number().int().min(1),
+    name: z.string(),
+    rackUnit: EditorNumberSchema.optional(),
+    quantity: EditorNumberSchema,
     description: z.string().optional(),
-    datacenterId: z.string().min(1),
+    datacenterId: z.string(),
     isSecondHand: z.boolean(),
 
     // Embodied impact (used for the computation)
-    impactManufacturing: z.number().min(0),
+    impactManufacturing: EditorNumberSchema.optional(),
     /** Manufacturing + distribution + EOL impact of one unit (kg CO₂-eq per IT element); multiplied by quantity for the total. */
-    impactManufacturingDistributionEol: z.number().min(0),
+    impactManufacturingDistributionEol: EditorNumberSchema,
     resilioDbHash: z.string().optional(),
 
     // CPU
     cpuName: z.string().optional(),
+    cpuQuantity: EditorNumberSchema,
+    cpuLithography: EditorNumberSchema.optional(),
+    cpuDieSize: EditorNumberSchema.optional(),
+    cpuCores: EditorNumberSchema.optional(),
+
+    // Memory
+    memoryQuantity: EditorNumberSchema,
+    memorySizeGb: EditorNumberSchema,
+
+    // Storage
+    storageType: z.string().optional(),
+    storageQuantity: EditorNumberSchema,
+    storageSize: EditorNumberSchema,
+    storageTechnology: z.string().optional(),
+    storageCasing: z.string().optional(),
+
+    // GPU
+    gpuName: z.string().optional(),
+    gpuQuantity: EditorNumberSchema,
+    gpuLithography: EditorNumberSchema.optional(),
+    gpuDieSize: EditorNumberSchema.optional(),
+    gpuMemory: EditorNumberSchema.optional(),
+
+    // Network & PSU
+    networkPorts: EditorNumberSchema.optional(),
+    psuQuantity: EditorNumberSchema.optional(),
+    psuPower: EditorNumberSchema.optional(),
+});
+
+export const HardwareItemSchema = HardwareItemShapeSchema.extend({
+    category: HardwareCategorySchema,
+    name: z.string().min(1),
+    rackUnit: optionalNumber(),
+    quantity: z.number().int().min(1),
+    datacenterId: z.string().min(1),
+    impactManufacturing: optionalNumber(z.number().min(0)),
+    impactManufacturingDistributionEol: z.number().min(0),
     cpuQuantity: z.number().int().min(0),
     cpuLithography: optionalNumber(),
     cpuDieSize: optionalNumber(),
     cpuCores: optionalNumber(),
-
-    // Memory
     memoryQuantity: z.number().int().min(0),
     memorySizeGb: z.number().int().min(0),
-
-    // Storage
     storageType: StorageTypeSchema.optional(),
     storageQuantity: z.number().int().min(0),
     storageSize: z.number().int().min(0),
     storageTechnology: StorageTechnologySchema.optional(),
     storageCasing: StorageCasingSchema.optional(),
-
-    // GPU
-    gpuName: z.string().optional(),
     gpuQuantity: z.number().int().min(0),
     gpuLithography: optionalNumber(),
     gpuDieSize: optionalNumber(),
     gpuMemory: optionalNumber(),
-
-    // Network & PSU
     networkPorts: optionalNumber(),
     psuQuantity: optionalNumber(),
     psuPower: optionalNumber(),
 });
 
-export const HardwareItemDraftSchema = HardwareItemSchema.extend({
+export const HardwareItemAnswersSchema = HardwareItemSchema.extend({
     id: draftField(HardwareItemSchema.shape.id, ''),
     category: draftField(HardwareItemSchema.shape.category, 'server'),
     categoryOther: draftField(HardwareItemSchema.shape.categoryOther, ''),
@@ -76,7 +109,6 @@ export const HardwareItemDraftSchema = HardwareItemSchema.extend({
     quantity: draftNumber(HardwareItemSchema.shape.quantity),
     datacenterId: draftField(HardwareItemSchema.shape.datacenterId, ''),
     isSecondHand: draftField(HardwareItemSchema.shape.isSecondHand, false),
-    impactManufacturing: draftNumber(HardwareItemSchema.shape.impactManufacturing),
     impactManufacturingDistributionEol: draftNumber(
         HardwareItemSchema.shape.impactManufacturingDistributionEol,
     ),
@@ -139,4 +171,4 @@ export type StorageTechnology = z.infer<typeof StorageTechnologySchema>;
 
 export type StorageCasing = z.infer<typeof StorageCasingSchema>;
 
-export type HardwareItem = z.infer<typeof HardwareItemDraftSchema>;
+export type HardwareItem = z.output<typeof HardwareItemShapeSchema>;

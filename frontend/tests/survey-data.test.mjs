@@ -4,11 +4,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { LocalStorage } from 'quasar';
 import { useSurveyDataStore, MITSI_STORAGE_KEY } from '../src/stores/surveyData.ts';
 
-import { BoundaryItemDraftSchema, ScopeDraftSchema } from '../src/models/Scope/schema.ts';
-import { DatacenterEnergyDraftSchema } from '../src/models/Datacenter/schema.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
-import { MITSI_SCHEMA_VERSION, MitsiStateDraftSchema } from '../src/models/MitsiState/schema.ts';
-import { UnderlyingServiceDraftSchema } from '../src/models/UnderlyingService/schema.ts';
+import { BoundaryItemAnswersSchema, ScopeAnswersSchema } from '../src/models/Scope/schema.ts';
+import { DatacenterEnergyAnswersSchema } from '../src/models/Datacenter/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
+import { AssessmentAnswersSchema, MITSI_SCHEMA_VERSION } from '../src/models/MitsiState/schema.ts';
+import { UnderlyingServiceAnswersSchema } from '../src/models/UnderlyingService/schema.ts';
 
 import {
     defaultExportMetadata,
@@ -164,7 +164,10 @@ test('import persists its local save time and restores it on reload', () => {
     const now = 1_790_000_000_000;
     mock.method(Date, 'now', () => now);
     const store = useSurveyDataStore();
-    const assessment = MitsiStateDraftSchema.parse({ scope: { organizationName: 'Imported' } });
+    const assessment = AssessmentAnswersSchema.parse({
+        schemaVersion: MITSI_SCHEMA_VERSION,
+        scope: { organizationName: 'Imported' },
+    });
     assert.equal(store.importJson(JSON.stringify({ ...assessment, savedAt: 123 })), true);
     assert.equal(store.savedAt, now);
     assert.deepEqual(JSON.parse(stored.get(MITSI_STORAGE_KEY)), { assessment, savedAt: now });
@@ -176,7 +179,10 @@ test('import persists its local save time and restores it on reload', () => {
 });
 
 test('missing or invalid timestamp metadata does not discard valid assessments', () => {
-    const assessment = MitsiStateDraftSchema.parse({ scope: { organizationName: 'Keep me' } });
+    const assessment = AssessmentAnswersSchema.parse({
+        schemaVersion: MITSI_SCHEMA_VERSION,
+        scope: { organizationName: 'Keep me' },
+    });
     const store = useSurveyDataStore();
     for (const savedAt of [undefined, null, '123', -1, 1.5, {}, 8_640_000_000_000_001]) {
         const json = JSON.stringify({ assessment, savedAt });
@@ -202,27 +208,38 @@ test('hardware creation uses draft defaults and gives each row its own id', () =
     assert.ok(second.id);
     assert.notEqual(first.id, second.id);
     for (const row of store.hardware) {
-        assert.deepEqual({ ...row, id: '' }, HardwareItemDraftSchema.parse({}));
+        assert.deepEqual({ ...row, id: '' }, HardwareItemAnswersSchema.parse({}));
     }
     first.name = 'Edited';
     assert.equal(second.name, '');
 });
 
-test('invalid saves and exports preserve previous storage and timestamps', () => {
+test('browser drafts round-trip invalid answers while JSON import and export reject them', () => {
     const store = useSurveyDataStore();
+    setupScope(store);
     store.hardware.push(validHardware());
-    assert.equal(store.saveToStorage(), true);
     store.exportJson(defaultExportMetadata());
-    const previous = stored.get(MITSI_STORAGE_KEY);
-    const savedAt = store.savedAt;
     const exportedAt = store.exportedAt;
-    store.hardware[0].quantity = -1;
-    assert.equal(store.saveToStorage(), false);
-    assert.equal(stored.get(MITSI_STORAGE_KEY), previous);
-    assert.equal(store.savedAt, savedAt);
+    const hardware = store.hardware[0];
+    hardware.quantity = 0;
+    hardware.cpuQuantity = 0.5;
+    hardware.category = 'unsupported';
+    hardware.impactManufacturing = 'abc';
+    store.datacenters[0].energy.energyConsumption = -1;
+    store.datacenters[0].energy.location = '  Lausanne  ';
+    assert.equal(store.saveToStorage(), true);
+    const snapshot = stored.get(MITSI_STORAGE_KEY);
     assert.throws(() => store.exportJson(defaultExportMetadata()));
     assert.equal(store.exportedAt, exportedAt);
-    assert.equal(store.hardware[0].quantity, -1);
+
+    const restored = useSurveyDataStore(createPinia());
+    restored.loadFromStorage();
+    assert.deepEqual(restored.hardware[0], hardware);
+    assert.deepEqual(restored.datacenters[0].energy, store.datacenters[0].energy);
+    assert.equal(restored.missingMandatoryHardware, 1);
+    assert.equal(restored.energyConsumptionStatus, 'partial');
+    assert.equal(restored.importJson(JSON.stringify(JSON.parse(snapshot).assessment)), false);
+    assert.equal(stored.get(MITSI_STORAGE_KEY), snapshot);
 });
 
 test('storage failures return false and do not mark the assessment saved', () => {
@@ -245,7 +262,7 @@ test('storage failures return false and do not mark the assessment saved', () =>
     assert.equal(stored.get(MITSI_STORAGE_KEY), previous);
 });
 
-test('save and export normalize cleared numerics without turning invalid values into defaults', () => {
+test('browser save preserves cleared numerics and JSON export normalizes them', () => {
     const store = useSurveyDataStore();
     store.scope.lifespanYears = '';
     store.hardware.push({ ...validHardware(), quantity: null });
@@ -258,9 +275,12 @@ test('save and export normalize cleared numerics without turning invalid values 
     assert.equal(snapshot.scope.lifespanYears, null);
     assert.equal(snapshot.hardware[0].quantity, null);
     assert.equal(snapshot.datacenters[0].energy.pue, null);
-    // Storage holds the assessment only; export metadata is never persisted with it.
-    const exportedState = withoutMetadata(snapshot);
-    assert.deepEqual(JSON.parse(stored.get(MITSI_STORAGE_KEY)).assessment, exportedState);
+    const storedAssessment = JSON.parse(stored.get(MITSI_STORAGE_KEY)).assessment;
+    assert.equal(storedAssessment.scope.lifespanYears, '');
+    assert.equal(storedAssessment.hardware[0].quantity, null);
+    assert.equal(storedAssessment.datacenters[0].energy.pue, '');
+    assert.equal(storedAssessment.datacenters[0].energy.energyConsumption, '');
+    assert.equal('metadata' in storedAssessment, false);
 });
 
 test('imports reject invalid values and future versions without changing state or storage', () => {
@@ -288,8 +308,8 @@ test('load and import keep every hardware row, including unknown and unassigned 
     setupScope(store);
     store.hardware.push(
         validHardware(),
-        HardwareItemDraftSchema.parse({ id: 'blank' }),
-        HardwareItemDraftSchema.parse({ id: 'orphan', datacenterId: 'unknown' }),
+        HardwareItemAnswersSchema.parse({ id: 'blank' }),
+        HardwareItemAnswersSchema.parse({ id: 'orphan', datacenterId: 'unknown' }),
     );
     assert.equal(store.saveToStorage(), true);
     assert.equal(JSON.parse(store.exportJson(defaultExportMetadata())).hardware.length, 3);
@@ -310,7 +330,7 @@ test('completion validates all canonical scope and hardware fields', () => {
     store.scope.assessors = '';
     assert.equal(store.isScopeValid, false);
     store.scope.assessors = 'Assessor';
-    store.scope.includedItems.push(BoundaryItemDraftSchema.parse({}));
+    store.scope.includedItems.push(BoundaryItemAnswersSchema.parse({}));
     assert.equal(store.isScopeValid, false);
     store.scope.includedItems = [];
     store.scope.functionalUnit.resourceCount = 0;
@@ -319,22 +339,21 @@ test('completion validates all canonical scope and hardware fields', () => {
     store.scope.lifespanYears = 0;
     assert.equal(store.isScopeValid, false);
     store.scope.lifespanYears = 1;
-    for (const patch of [
-        { quantity: 0 },
-        { quantity: 1.5 },
-        { impactManufacturing: undefined },
-        { cpuQuantity: -1 },
-    ]) {
+    for (const patch of [{ quantity: 0 }, { quantity: 1.5 }, { cpuQuantity: -1 }]) {
         store.hardware[0] = { ...validHardware(), ...patch };
         assert.equal(store.hardwareInventoryStatus, 'partial');
         assert.equal(store.missingMandatoryHardware, 1);
     }
+    // The manufacturing-only impact is optional and never blocks completion.
+    store.hardware[0] = { ...validHardware(), impactManufacturing: undefined };
+    assert.equal(store.hardwareInventoryStatus, 'complete');
+    assert.equal(store.missingMandatoryHardware, 0);
 });
 
 test('energy and results completion require a valid monitoring period and optional PUE', () => {
     const store = useSurveyDataStore();
     setupScope(store);
-    store.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    store.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 1, energyConsumption: 0 }),
     );
     assert.equal(store.energyConsumptionStatus, 'complete');
@@ -407,6 +426,92 @@ test('unsupported stored versions are ignored without modifying state or storage
     }
 });
 
+test('autosave writes invalid edits immediately and skips unchanged drafts', () => {
+    const initial = useSurveyDataStore();
+    initial.addHardwareItem();
+    assert.equal(initial.saveToStorage(), true);
+    const before = stored.get(MITSI_STORAGE_KEY);
+    const store = useSurveyDataStore(createPinia());
+    store.loadFromStorage();
+    store.autosave();
+    assert.equal(LocalStorage.set.mock.callCount(), 1);
+    assert.equal(stored.get(MITSI_STORAGE_KEY), before);
+
+    store.hardware[0].quantity = 0;
+    store.hardware[0].impactManufacturing = 'abc';
+    assert.equal(LocalStorage.set.mock.callCount(), 1);
+    store.autosave();
+    assert.equal(LocalStorage.set.mock.callCount(), 2);
+    assert.equal(store.saveStatus, 'idle');
+    store.autosave();
+    assert.equal(LocalStorage.set.mock.callCount(), 2);
+
+    const restored = useSurveyDataStore(createPinia());
+    restored.loadFromStorage();
+    assert.equal(restored.hardware[0].quantity, 0);
+    assert.equal(restored.hardware[0].impactManufacturing, 'abc');
+});
+
+test('initial defaults, manual Save, import, and reset establish the autosave baseline', () => {
+    const store = useSurveyDataStore();
+    store.loadFromStorage();
+    store.autosave();
+    assert.equal(LocalStorage.set.mock.callCount(), 0);
+
+    store.scope.lifespanYears = 0;
+    store.autosave();
+    assert.equal(JSON.parse(stored.get(MITSI_STORAGE_KEY)).assessment.scope.lifespanYears, 0);
+    assert.equal(store.saveToStorage(), true);
+    store.autosave();
+    assert.equal(LocalStorage.set.mock.callCount(), 2);
+
+    store.scope.lifespanYears = -1;
+    assert.equal(store.importJson(JSON.stringify({ schemaVersion: MITSI_SCHEMA_VERSION })), true);
+    store.autosave();
+    assert.equal(store.scope.lifespanYears, null);
+    assert.equal(LocalStorage.set.mock.callCount(), 3);
+
+    store.scope.lifespanYears = -2;
+    store.reset();
+    store.autosave();
+    assert.equal(store.scope.lifespanYears, null);
+    assert.equal(LocalStorage.set.mock.callCount(), 3);
+    assert.equal(stored.has(MITSI_STORAGE_KEY), false);
+    assert.equal(store.savedAt, null);
+});
+
+test('autosave preserves unreadable storage and reports failed writes until retry', () => {
+    const malformed = JSON.stringify({ assessment: { schemaVersion: MITSI_SCHEMA_VERSION } });
+    stored.set(MITSI_STORAGE_KEY, malformed);
+    const store = useSurveyDataStore();
+    store.loadFromStorage();
+    store.scope.lifespanYears = 0;
+    store.autosave();
+    assert.equal(store.saveStatus, 'unreadable');
+    assert.equal(stored.get(MITSI_STORAGE_KEY), malformed);
+
+    assert.equal(store.saveToStorage(), true);
+    const before = stored.get(MITSI_STORAGE_KEY);
+    const savedAt = store.savedAt;
+    const originalSet = LocalStorage.set;
+    let failWrite = true;
+    mock.method(LocalStorage, 'set', (key, value) => {
+        if (failWrite) throw new Error('Storage full');
+        originalSet(key, value);
+    });
+    store.scope.lifespanYears = 0.5;
+    store.autosave();
+    assert.equal(store.saveStatus, 'failed');
+    assert.equal(store.savedAt, savedAt);
+    assert.equal(store.scope.lifespanYears, 0.5);
+    assert.equal(stored.get(MITSI_STORAGE_KEY), before);
+
+    failWrite = false;
+    store.autosave();
+    assert.equal(store.saveStatus, 'idle');
+    assert.equal(JSON.parse(stored.get(MITSI_STORAGE_KEY)).assessment.scope.lifespanYears, 0.5);
+});
+
 test('fresh and saved defaults have no progress and never instantiate the results store', () => {
     const pinia = createPinia();
     const data = useSurveyDataStore(pinia);
@@ -460,17 +565,17 @@ test('each scope input marks current progress and restoring defaults clears it',
             scope.functionalUnit.resourceType = 'CPU';
         },
         (scope) => {
-            scope.includedItems.push(BoundaryItemDraftSchema.parse({}));
+            scope.includedItems.push(BoundaryItemAnswersSchema.parse({}));
         },
         (scope) => {
-            scope.excludedItems.push(BoundaryItemDraftSchema.parse({}));
+            scope.excludedItems.push(BoundaryItemAnswersSchema.parse({}));
         },
     ];
     for (const edit of edits) {
         edit(data.scope);
         assert.equal(data.scopeStatus, 'partial');
         assert.equal(data.resultsStatus, 'partial');
-        data.scope = ScopeDraftSchema.parse({});
+        data.scope = ScopeAnswersSchema.parse({});
         assert.equal(data.scopeStatus, 'not_started');
         assert.equal(data.resultsStatus, 'not_started');
     }
@@ -492,7 +597,7 @@ test('section statuses follow input validity, invalidation, clearing, and reset'
 
     setupScope(data);
     data.hardware = [validHardware()];
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 100, energyConsumption: 0 }),
     );
     assert.equal(data.scopeStatus, 'complete');
@@ -546,7 +651,7 @@ test('results progress includes standalone energy inputs, settings, and underlyi
         data[setting] = false;
         assert.equal(data.resultsStatus, 'not_started');
     }
-    data.underlyingServices.push(UnderlyingServiceDraftSchema.parse({}));
+    data.underlyingServices.push(UnderlyingServiceAnswersSchema.parse({}));
     assert.equal(data.resultsStatus, 'partial');
     data.underlyingServices = [];
     assert.equal(data.resultsStatus, 'not_started');
@@ -564,7 +669,6 @@ test('every cleared numeric field stays empty through export, import, and storag
         const row = data.hardware[0];
         const fields = [
             'quantity',
-            'impactManufacturing',
             'impactManufacturingDistributionEol',
             'cpuQuantity',
             'gpuQuantity',
@@ -575,12 +679,18 @@ test('every cleared numeric field stays empty through export, import, and storag
         ];
         for (const field of fields) row[field] = empty;
         row.rackUnit = empty;
+        row.impactManufacturing = empty;
         data.addDatacenter();
         for (const field of ['pue', 'carbonIntensity', 'energyConsumption'])
             data.datacenters[0].energy[field] = empty;
-        data.underlyingServices = [UnderlyingServiceDraftSchema.parse({})];
+        data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({})];
         data.underlyingServices[0].co2EstimateKg = empty;
-        assert.equal(data.saveToStorage(), true);
+        assert.equal(data.saveToStorage(), empty !== undefined);
+        if (empty === null) {
+            const restored = useSurveyDataStore(createPinia());
+            restored.loadFromStorage();
+            assert.equal(restored.hardware[0].impactManufacturing, null);
+        }
         const metadata = defaultExportMetadata({ exportedBy: 'Cleared Fields' });
         const json = data.exportJson(metadata);
         const snapshot = JSON.parse(json);
@@ -590,7 +700,9 @@ test('every cleared numeric field stays empty through export, import, and storag
         assert.equal(snapshot.scope.functionalUnit.resourceCount, null);
         assert.equal(snapshot.monitoringPeriod.value, null);
         for (const field of fields) assert.equal(snapshot.hardware[0][field], null, field);
+        // Cleared optional numbers are absent in portable JSON.
         assert.equal('rackUnit' in snapshot.hardware[0], false);
+        assert.equal('impactManufacturing' in snapshot.hardware[0], false);
         for (const field of ['pue', 'carbonIntensity', 'energyConsumption'])
             assert.equal(snapshot.datacenters[0].energy[field], null);
         assert.equal(snapshot.underlyingServices[0].co2EstimateKg, null);
@@ -613,11 +725,11 @@ test('explicit zero measurements survive saving and loading unchanged', () => {
     const data = useSurveyDataStore();
     setupScope(data);
     data.hardware = [{ ...validHardware(), rackUnit: 0 }];
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 0, energyConsumption: 0, pue: 0 }),
     );
     data.includeUnderlyingServices = true;
-    data.underlyingServices = [UnderlyingServiceDraftSchema.parse({ co2EstimateKg: 0 })];
+    data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({ co2EstimateKg: 0 })];
     assert.equal(data.resultsStatus, 'complete');
     assert.equal(data.saveToStorage(), true);
     const metadata = defaultExportMetadata({ exportedBy: 'Zero Measurements' });

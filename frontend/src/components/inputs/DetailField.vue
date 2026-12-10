@@ -14,6 +14,7 @@
             v-if="schema"
             v-model="model"
             :schema="schema"
+            :autosave-on-blur="false"
             :label="label"
             :data-row-id="rowId"
             :data-field="field"

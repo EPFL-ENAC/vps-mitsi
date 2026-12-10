@@ -35,7 +35,7 @@
                                 round
                                 dense
                                 size="sm"
-                                icon="visibility"
+                                :icon="symRoundedVisibility"
                                 text-color="dark"
                                 :aria-label="$t('inventoryViewRow')"
                                 @click="openDialog(slotProps.row, 'view')"
@@ -47,7 +47,7 @@
                                 round
                                 dense
                                 size="sm"
-                                icon="edit"
+                                :icon="symRoundedEdit"
                                 text-color="dark"
                                 :aria-label="$t('inventoryEditRow')"
                                 @click="openDialog(slotProps.row)"
@@ -59,7 +59,7 @@
                                 round
                                 dense
                                 size="sm"
-                                icon="delete"
+                                :icon="symRoundedDelete"
                                 text-color="negative"
                                 :aria-label="$t('inventoryDeleteRow')"
                                 @click="confirmDeleteRow(slotProps.row)"
@@ -77,6 +77,11 @@
 </template>
 
 <script setup lang="ts">
+import {
+    symRoundedDelete,
+    symRoundedEdit,
+    symRoundedVisibility,
+} from '@quasar/extras/material-symbols-rounded';
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar, type QTableColumn } from 'quasar';
@@ -173,7 +178,10 @@ function confirmDeleteRow(row: HardwareItem): void {
         persistent: true,
     }).onOk(() => {
         const i = surveyData.hardware.findIndex((h) => h.id === row.id);
-        if (i >= 0) surveyData.hardware.splice(i, 1);
+        if (i >= 0) {
+            surveyData.hardware.splice(i, 1);
+            surveyData.autosave();
+        }
         dialog.value?.closeIfShowing(row.id);
     });
 }
@@ -198,6 +206,6 @@ defineExpose({ openDialog, showAndFocus });
 }
 
 .inventory-row--excluded .q-td {
-    background: #faf8f8;
+    background: var(--epfl-grey-50);
 }
 </style>

@@ -10,7 +10,7 @@
             class="bg-blue-1 text-blue-9 q-mb-md rounded-borders"
         >
             <template #avatar>
-                <q-icon name="sym_r_info" size="sm" />
+                <q-icon :name="symRoundedInfo" size="sm" />
             </template>
             {{ $t('scopeBlockFirstHint') }}
         </q-banner>
@@ -26,7 +26,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.organizationName"
-                        :label="$t('scopeOrganizationLabel')"
+                        :label="$t('scope.organizationName')"
                         :schema="ScopeSchema.shape.organizationName"
                         data-field="organizationName"
                         dense
@@ -36,7 +36,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.assessors"
-                        :label="$t('scopeAssessorsLabel')"
+                        :label="$t('scope.assessors')"
                         :schema="ScopeSchema.shape.assessors"
                         data-field="assessors"
                         dense
@@ -46,7 +46,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.serviceName"
-                        :label="$t('scopeServiceNameLabel')"
+                        :label="$t('scope.serviceName')"
                         :schema="ScopeSchema.shape.serviceName"
                         data-field="serviceName"
                         dense
@@ -62,6 +62,7 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('scopeFunctionTitle')"
+            :title-tooltip="$t('scopeFunctionSectionTooltip')"
             purpose="calculation"
             :default-opened="!surveyData.isScopeValid"
         >
@@ -69,7 +70,7 @@
                 <div class="col-12">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.function"
-                        :label="$t('scopeFunctionLabel')"
+                        :label="$t('scope.function')"
                         :schema="ScopeSchema.shape.function"
                         data-field="function"
                         dense
@@ -82,8 +83,9 @@
                 <div class="col-12">
                     <div class="text-subtitle2 q-mb-xs">
                         <span :class="{ 'zod-required-label': fuRequired }">
-                            {{ $t('scopeFunctionalUnitLabel') }}
+                            {{ $t('scope.functionalUnit') }}
                         </span>
+                        <InfoTooltip :text="$t('scopeFuSectionTooltip')" />
                     </div>
                     <div class="scope-fu row items-center q-gutter-sm flex-nowrap">
                         <span>{{ $t('scopeFuBefore') }}</span>
@@ -148,7 +150,7 @@
                             class="scope-fu-text"
                             :schema="FunctionalUnitSchema.shape.resourceTypeOther"
                             data-field="resourceTypeOther"
-                            :placeholder="$t('scopeFuResourceTypeOtherPlaceholder')"
+                            :placeholder="$t('scope.resourceTypeOther')"
                             dense
                             outlined
                             hide-bottom-space
@@ -204,13 +206,14 @@
         <AssessmentSection
             :ref="registerSection"
             :title="$t('scopeLifespanTitle')"
+            :title-tooltip="$t('scopeLifespanTooltip')"
             purpose="calculation"
             default-opened
         >
             <ZodValidatedNumberInput
                 v-model="surveyData.scope.lifespanYears"
                 class="scope-lifespan"
-                :label="$t('scopeLifespanLabel')"
+                :label="$t('scope.lifespanYears')"
                 :suffix="$t('scopeLifespanYears')"
                 :schema="ScopeSchema.shape.lifespanYears"
                 data-field="lifespanYears"
@@ -222,15 +225,18 @@
 </template>
 
 <script setup lang="ts">
+import { symRoundedInfo } from '@quasar/extras/material-symbols-rounded';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 
 import AssessmentSection from 'src/components/AssessmentSection.vue';
+import InfoTooltip from 'src/components/InfoTooltip.vue';
 import ZodValidatedNumberInput from 'src/components/inputs/ZodValidatedNumberInput.vue';
 import ZodValidatedTextInput from 'src/components/inputs/ZodValidatedTextInput.vue';
 import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';
 import { isSchemaRequired } from 'src/composables/useValidation';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 
 import ScopeDatacentersTable from 'src/components/scope/ScopeDatacentersTable.vue';
 import ScopeBoundaryItemsTable from 'src/components/scope/ScopeBoundaryItemsTable.vue';
@@ -241,6 +247,7 @@ import { normalizeKey } from 'src/utils/format';
 import { useAssessmentQueryFocus } from 'src/composables/useAssessmentQueryFocus';
 
 const surveyData = useSurveyDataStore();
+onBeforeRouteLeave(() => surveyData.autosave());
 
 const { registerSection } = useAssessmentQueryFocus();
 

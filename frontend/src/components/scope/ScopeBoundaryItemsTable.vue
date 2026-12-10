@@ -56,7 +56,7 @@
                     flat
                     dense
                     round
-                    icon="delete"
+                    :icon="symRoundedDelete"
                     :aria-label="t('scopeBndDelete')"
                     @click="removeItem(item.id)"
                 />
@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import { symRoundedDelete } from '@quasar/extras/material-symbols-rounded';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 import ZodValidatedTextInput from 'src/components/inputs/ZodValidatedTextInput.vue';
 import { computed } from 'vue';
@@ -94,11 +95,15 @@ const items = computed(() =>
 
 function addItem(): void {
     surveyData.addBoundaryItem(props.kind);
+    surveyData.autosave();
 }
 
 function removeItem(id: string): void {
     const i = items.value.findIndex((item) => item.id === id);
-    if (i >= 0) items.value.splice(i, 1);
+    if (i >= 0) {
+        items.value.splice(i, 1);
+        surveyData.autosave();
+    }
 }
 </script>
 
@@ -107,11 +112,11 @@ function removeItem(id: string): void {
     font-weight: 700;
     white-space: nowrap;
     min-width: 140px;
-    color: #1d1d1d;
+    color: var(--epfl-grey-900);
 }
 
 .boundary-separator {
-    color: #555;
+    color: var(--epfl-grey-700);
     white-space: nowrap;
 }
 

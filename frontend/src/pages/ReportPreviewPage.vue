@@ -1,8 +1,15 @@
 <template>
     <div class="report-view-container bg-grey-3">
         <!-- toolbar-->
-        <q-toolbar class="print-hide report-toolbar bg-white text-dark shadow-1">
-            <q-btn flat round dense icon="arrow_back" aria-label="Back" @click="router.back()" />
+        <q-toolbar class="print-hide report-toolbar bg-white text-dark bordered">
+            <q-btn
+                flat
+                round
+                dense
+                :icon="symRoundedArrowBack"
+                :aria-label="$t('commonBack')"
+                @click="router.back()"
+            />
             <q-toolbar-title class="text-weight-bold text-subtitle1">
                 {{ $t('reportToolbarTitle') }}
             </q-toolbar-title>
@@ -10,7 +17,7 @@
             <q-btn
                 color="primary"
                 unelevated
-                icon="print"
+                :icon="symRoundedPrint"
                 :label="$t('reportPrint')"
                 @click="printReport"
             />
@@ -20,8 +27,11 @@
             <q-banner
                 v-if="!surveyData.isScopeValid"
                 inline-actions
-                class="bg-warning text-white q-mb-md print-hide"
+                class="bg-warning text-dark q-mb-md print-hide"
             >
+                <template #avatar>
+                    <q-icon :name="symRoundedWarning" />
+                </template>
                 {{ $t('resultsNoScopeHint') }}
             </q-banner>
 
@@ -29,14 +39,14 @@
                 <!-- Sheet 1: Title Sheet -->
                 <ReportSheet>
                     <div class="report-cover">
-                        <h1 class="text-h3 text-weight-bolder text-primary q-mb-lg">
+                        <h1 class="text-h3 text-weight-bolder text-epfl-red q-mb-lg">
                             {{ surveyData.scope.serviceName || $t('resultsSummaryServiceName') }}
                         </h1>
 
                         <div class="q-gutter-y-md text-body1">
                             <div>
                                 <div class="text-caption text-weight-bold text-grey-7">
-                                    {{ $t('scopeOrganizationLabel') }}
+                                    {{ $t('scope.organizationName') }}
                                 </div>
                                 <div class="text-h6">
                                     {{ surveyData.scope.organizationName || '—' }}
@@ -45,7 +55,7 @@
 
                             <div>
                                 <div class="text-caption text-weight-bold text-grey-7">
-                                    {{ $t('scopeAssessorsLabel') }}
+                                    {{ $t('scope.assessors') }}
                                 </div>
                                 <div class="text-h6">{{ surveyData.scope.assessors || '—' }}</div>
                             </div>
@@ -79,20 +89,20 @@
                 <ReportSheet id="report-scope" :title="$t('scopePageTitle')">
                     <div class="q-mb-md">
                         <div class="text-weight-bold text-subtitle2">
-                            {{ $t('scopeFunctionLabel') }}
+                            {{ $t('scope.function') }}
                         </div>
                         <div class="text-body2 text-grey-9">
                             {{ surveyData.scope.function || '—' }}
                         </div>
                     </div>
 
-                    <div class="q-mb-md text-body2 text-primary text-weight-medium">
+                    <div class="q-mb-md text-body2 text-epfl-red text-weight-medium">
                         {{ fuSentence }}
                     </div>
 
                     <div class="q-mb-lg">
                         <div class="text-weight-bold text-subtitle2">
-                            {{ $t('scopeLifespanLabel') }}
+                            {{ $t('scope.lifespanYears') }}
                         </div>
                         <div class="text-body2 text-grey-9">
                             {{
@@ -190,6 +200,11 @@
 </template>
 
 <script setup lang="ts">
+import {
+    symRoundedArrowBack,
+    symRoundedPrint,
+    symRoundedWarning,
+} from '@quasar/extras/material-symbols-rounded';
 import { useSurveyDataStore } from 'src/stores/surveyData';
 
 import { computed } from 'vue';

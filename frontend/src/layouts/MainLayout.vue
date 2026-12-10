@@ -6,13 +6,13 @@
                     flat
                     dense
                     round
-                    icon="menu"
+                    :icon="symRoundedMenu"
                     :aria-label="$t('mainMenuAriaLabel')"
                     @click="leftDrawerOpen = !leftDrawerOpen"
                 />
                 <q-toolbar-title class="header-brand text-weight-medium">
-                    <img :src="epflLogoUrl" alt="EPFL" class="header-brand__logo" />
-                    <span class="text-weight-bold">MITSI</span>
+                    <img :src="epflLogoUrl" :alt="$t('mainLogoAlt')" class="header-brand__logo" />
+                    <span class="text-weight-bold">{{ $t('mainBrand') }}</span>
                 </q-toolbar-title>
                 <q-space />
                 <span class="text-caption text-grey-7 q-mr-sm gt-xs">
@@ -20,23 +20,22 @@
                 </span>
                 <q-btn
                     unelevated
-                    class="text-white q-mr-sm"
-                    style="background-color: #00a79f"
+                    color="primary"
+                    class="q-mr-sm"
                     :label="$t('mainSave')"
                     @click="saveAssessment"
                 />
                 <q-btn
-                    unelevated
-                    class="text-white"
-                    style="background-color: #007480"
+                    outline
+                    color="primary"
                     :label="$t('mainExport')"
                     @click="exportAssessment"
                 />
                 <!-- import button-->
                 <q-btn
-                    unelevated
-                    class="text-white q-ml-sm"
-                    style="background-color: #007480"
+                    outline
+                    color="primary"
+                    class="q-ml-sm"
                     :label="$t('mainImport')"
                     @click="fileInputRef?.pickFiles()"
                 />
@@ -59,7 +58,7 @@
                 <!-- Welcome -->
                 <q-item v-ripple clickable to="/" exact>
                     <q-item-section avatar>
-                        <q-icon name="home" />
+                        <q-icon :name="symRoundedHome" />
                     </q-item-section>
                     <q-item-section>{{ $t('mainNavWelcome') }}</q-item-section>
                 </q-item>
@@ -69,14 +68,14 @@
                     default-opened
                     dense
                     switch-toggle-side
-                    expand-icon="keyboard_arrow_down"
+                    :expand-icon="symRoundedKeyboardArrowDown"
                     header-class="text-weight-bold"
                     :label="$t('mainNavAssessment')"
                 >
                     <!-- Scope -->
                     <q-item v-ripple clickable to="/scope">
                         <q-item-section avatar>
-                            <q-icon name="my_location" />
+                            <q-icon :name="symRoundedMyLocation" />
                         </q-item-section>
                         <q-item-section>
                             <q-item-label>{{ $t('mainNavScope') }}</q-item-label>
@@ -88,7 +87,7 @@
                             <span class="row items-center no-wrap">
                                 <q-icon
                                     v-if="surveyData.scopeStatus === 'partial'"
-                                    name="warning"
+                                    :name="symRoundedWarning"
                                     size="14px"
                                     class="q-mr-xs"
                                 />
@@ -105,7 +104,7 @@
                     <!-- Hardware -->
                     <q-item v-ripple clickable to="/inventory">
                         <q-item-section avatar>
-                            <q-icon name="memory" />
+                            <q-icon :name="symRoundedMemory" />
                         </q-item-section>
                         <q-item-section>
                             <q-item-label>{{ $t('mainNavInventory') }}</q-item-label>
@@ -117,7 +116,7 @@
                             <span class="row items-center no-wrap">
                                 <q-icon
                                     v-if="surveyData.missingMandatoryHardware > 0"
-                                    name="warning"
+                                    :name="symRoundedWarning"
                                     size="14px"
                                     class="q-mr-xs"
                                 />
@@ -129,7 +128,7 @@
                     <!-- Energy -->
                     <q-item v-ripple clickable to="/energy">
                         <q-item-section avatar>
-                            <q-icon name="bolt" />
+                            <q-icon :name="symRoundedBolt" />
                         </q-item-section>
                         <q-item-section>
                             <q-item-label>{{ $t('mainNavEnergy') }}</q-item-label>
@@ -141,7 +140,7 @@
                             <span class="row items-center no-wrap">
                                 <q-icon
                                     v-if="surveyData.hasIncompleteEnergy"
-                                    name="warning"
+                                    :name="symRoundedWarning"
                                     size="14px"
                                     class="q-mr-xs"
                                 />
@@ -160,7 +159,7 @@
                     :to="resultsUnlocked ? '/results' : undefined"
                 >
                     <q-item-section avatar>
-                        <q-icon :name="resultsUnlocked ? 'insights' : 'lock'" />
+                        <q-icon :name="resultsUnlocked ? symRoundedAnalytics : symRoundedLock" />
                     </q-item-section>
                     <q-item-section>
                         <q-item-label>{{ $t('mainNavResults') }}</q-item-label>
@@ -184,7 +183,7 @@
         </q-page-container>
         <q-footer bordered class="bg-white text-dark">
             <q-toolbar class="assessment-summary q-px-md items-center">
-                <span class="text-caption text-grey-7">{{ savedText }}</span>
+                <span class="text-caption text-grey-7" role="status">{{ savedText }}</span>
                 <span v-if="exportedText" class="text-caption text-grey-6 q-ml-sm">
                     · {{ exportedText }}
                 </span>
@@ -269,7 +268,18 @@
 </template>
 
 <script setup lang="ts">
-import { useSurveyDataStore } from 'src/stores/surveyData';
+import {
+    symRoundedAnalytics,
+    symRoundedBolt,
+    symRoundedHome,
+    symRoundedKeyboardArrowDown,
+    symRoundedLock,
+    symRoundedMemory,
+    symRoundedMenu,
+    symRoundedMyLocation,
+    symRoundedWarning,
+} from '@quasar/extras/material-symbols-rounded';
+import { useSurveyDataStore, MAX_IMPORT_BYTES } from 'src/stores/surveyData';
 import { useSurveyResultsStore } from 'src/stores/surveyResults';
 
 import { computed, ref } from 'vue';
@@ -325,6 +335,11 @@ function saveAssessment(): void {
 async function onFilePicked(file: File | null): Promise<void> {
     if (!file) return;
 
+    if (file.size > MAX_IMPORT_BYTES) {
+        $q.notify({ type: 'negative', message: t('mainImportTooLarge', { max: 100 }) });
+        return;
+    }
+
     const json = await file.text().catch(() => null);
     if (json === null) {
         $q.notify({ type: 'negative', message: t('mainImportFailed') });
@@ -339,12 +354,11 @@ async function onFilePicked(file: File | null): Promise<void> {
     const fileIsEmpty = isImportEmpty(json);
 
     $q.dialog({
-        title: fileIsEmpty ? `⚠️ ${t('mainImportWarningTitle')}` : t('mainImportWarningTitle'),
+        title: fileIsEmpty ? t('mainImportWarningTitleEmptyFile') : t('mainImportWarningTitle'),
         message: fileIsEmpty ? t('mainImportWarningEmptyFile') : t('mainImportWarning'),
-        cancel: true,
+        cancel: { label: t('mainCancel'), flat: true, color: 'dark' },
+        ok: { label: t('mainReplace'), color: 'negative', unelevated: true },
         persistent: true,
-        // Red OK button looks different for case when file is empty
-        ...(fileIsEmpty && { ok: { color: 'negative' } }),
     }).onOk(() => importText(json));
 }
 
@@ -426,16 +440,19 @@ function formatFunctionalUnitGrams(value: number): string {
     });
 }
 
-const savedText = computed<string>(() =>
-    surveyData.savedAt === null
+const savedText = computed<string>(() => {
+    if (surveyData.saveStatus === 'failed') return t('mainFooterSaveFailed');
+    if (surveyData.saveStatus === 'unreadable') return t('mainFooterDraftUnreadable');
+
+    return surveyData.savedAt === null
         ? t('mainFooterNeverSaved')
         : t('mainFooterSavedAt', {
               dateTime: new Intl.DateTimeFormat(locale.value, {
                   dateStyle: 'medium',
                   timeStyle: 'medium',
               }).format(surveyData.savedAt),
-          }),
-);
+          });
+});
 
 const exportedText = computed<string | null>(() =>
     surveyData.exportedAt
@@ -463,10 +480,10 @@ function formatTimeAgo(ts: number): string {
 /* bage status */
 .nav-badge {
     white-space: nowrap;
-    color: #6b7280;
+    color: var(--epfl-grey-600);
 }
 
 .q-item .nav-badge .q-icon {
-    color: #f59e0b !important;
+    color: var(--q-warning, #f59e0b) !important;
 }
 </style>
