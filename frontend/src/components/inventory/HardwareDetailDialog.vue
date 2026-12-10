@@ -104,7 +104,8 @@ let pendingField: string | undefined;
 
 /** Detached copy so Cancel can discard and Save can publish atomically. */
 function cloneRow(source: HardwareItem): HardwareItem {
-    return JSON.parse(JSON.stringify(toRaw(source))) as HardwareItem;
+    const raw = toRaw(source);
+    return typeof structuredClone === 'function' ? structuredClone(raw) : { ...raw };
 }
 
 async function showAndFocus(
@@ -142,6 +143,7 @@ function onShow(): void {
 function save(): void {
     if (!isReadonly.value && row.value && targetRow) {
         Object.assign(targetRow, cloneRow(row.value));
+        surveyData.autosave();
     }
     isNewRow = false;
     open.value = false;
@@ -151,7 +153,10 @@ function save(): void {
 function cancel(): void {
     if (isNewRow && targetRow) {
         const index = surveyData.hardware.findIndex((item) => item.id === targetRow?.id);
-        if (index >= 0) surveyData.hardware.splice(index, 1);
+        if (index >= 0) {
+            surveyData.hardware.splice(index, 1);
+            surveyData.autosave();
+        }
     }
     isNewRow = false;
     open.value = false;

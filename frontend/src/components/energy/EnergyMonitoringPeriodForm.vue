@@ -4,7 +4,7 @@
             <ZodValidatedNumberInput
                 v-model="surveyData.monitoringPeriod.value"
                 class="full-width"
-                :label="$t('energyMonitorValueLabel')"
+                :label="$t('energyColumns.value')"
                 :schema="MonitoringPeriodSchema.shape.value"
                 data-field="value"
                 dense
@@ -16,7 +16,7 @@
             <ZodValidatedSelect
                 v-model="surveyData.monitoringPeriod.unit"
                 class="full-width"
-                :label="$t('energyMonitorUnitLabel')"
+                :label="$t('energyColumns.unit')"
                 :schema="MonitoringPeriodSchema.shape.unit"
                 data-field="unit"
                 :options="monitoringUnitOptions"

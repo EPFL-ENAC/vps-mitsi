@@ -8,13 +8,13 @@ import { useSurveyDataStore, MITSI_STORAGE_KEY } from '../src/stores/surveyData.
 import { ComputationResult } from '../src/utils/computation.ts';
 
 import {
-    DatacenterEnergyDraftSchema,
-    DatacenterDraftSchema,
+    DatacenterEnergyAnswersSchema,
+    DatacenterAnswersSchema,
     DatacenterSchema,
 } from '../src/models/Datacenter/schema.ts';
-import { MitsiStateDraftSchema } from '../src/models/MitsiState/schema.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
-import { UnderlyingServiceDraftSchema } from '../src/models/UnderlyingService/schema.ts';
+import { createAssessmentDraft } from '../src/models/MitsiState/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
+import { UnderlyingServiceAnswersSchema } from '../src/models/UnderlyingService/schema.ts';
 
 import {
     defaultExportMetadata,
@@ -97,12 +97,12 @@ test('energy calculations validate drafts in the store without mutating inputs',
     setupScope(data);
     data.monitoringPeriod.unit = 'year';
     const dc = data.datacenters[0];
-    const energy = DatacenterEnergyDraftSchema.parse(
+    const energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ energyConsumption: 100, carbonIntensity: 500 }),
     );
 
     for (const draft of [
-        DatacenterEnergyDraftSchema.parse({}),
+        DatacenterEnergyAnswersSchema.parse({}),
         ...[
             { energyConsumption: null },
             { energyConsumption: '' },
@@ -229,21 +229,21 @@ test('operational collection preserves valid rows, ignored datacenter identity, 
     data.monitoringPeriod.unit = 'year';
     data.scope.lifespanYears = 2;
     data.datacenters = [
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'missing',
             generalInfo: { name: 'Missing energy', abbreviation: 'M' },
         }),
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'zero',
             generalInfo: { name: 'Zero', abbreviation: 'Z' },
             energy: validEnergy({ carbonIntensity: 500, energyConsumption: 0 }),
         }),
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'bad-pue',
             generalInfo: { name: 'Bad PUE', abbreviation: 'P' },
             energy: validEnergy({ carbonIntensity: 500, energyConsumption: 100 }),
         }),
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'ready',
             generalInfo: { name: 'Ready', abbreviation: 'R' },
             energy: validEnergy({ carbonIntensity: 500, energyConsumption: 100, pue: 1.5 }),
@@ -310,7 +310,7 @@ test('operational collection preserves valid rows, ignored datacenter identity, 
     assert.equal(results.operationalCalculationCoverage.isComplete, false);
 
     data.datacenters = ['replacement-a', 'replacement-b'].map((id) =>
-        DatacenterDraftSchema.parse({ id }),
+        DatacenterAnswersSchema.parse({ id }),
     );
     assert.equal(results.datacenterOperationalResults.success, 'failure');
     assert.equal(results.datacenterOperationalResults.result, null);
@@ -336,7 +336,7 @@ test('scope completion ignores energy; energy progress follows entry, not datace
     assert.equal(results.totalOperationalEmissionsKg.result, null);
     store.datacenters[0].energy.carbonIntensity = -1;
     assert.equal(store.isScopeValid, true);
-    assert.equal(store.saveToStorage(), false);
+    assert.throws(() => store.exportJson(defaultExportMetadata()));
     store.clearDatacenterEnergy('dc1');
     assert.equal(store.energyConsumptionStatus, 'not_started');
     store.datacenters[0].energy.pue = '';
@@ -370,7 +370,7 @@ test('partial totals include only computable energy and react to direct nested e
     a.energy.carbonIntensity = 1000;
     a.energy.energyConsumption = 100;
     store.datacenters.push(
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'b',
             generalInfo: { name: 'B', abbreviation: 'B' },
         }),
@@ -493,7 +493,7 @@ test('cleared nested energy survives persistence and reset restores fresh assess
     assert.equal(store.importJson(json), true);
     assert.equal(store.datacenters[0].energy.energyConsumption, null);
     assert.equal(store.datacenters.length, 1);
-    const defaults = MitsiStateDraftSchema.parse({});
+    const defaults = createAssessmentDraft();
     for (let attempt = 0; attempt < 2; attempt++) {
         store.scope.organizationName = 'Edited';
         store.scope.functionalUnit.resourceCount = 3;
@@ -504,7 +504,7 @@ test('cleared nested energy survives persistence and reset restores fresh assess
         store.monitoringPeriod.value = 7;
         store.includeSecondHandEmbodied = true;
         store.includeUnderlyingServices = true;
-        store.underlyingServices.push(UnderlyingServiceDraftSchema.parse({ co2EstimateKg: 12 }));
+        store.underlyingServices.push(UnderlyingServiceAnswersSchema.parse({ co2EstimateKg: 12 }));
         assert.equal(store.energyConsumptionStatus, 'partial');
         assert.equal(store.saveToStorage(), true);
         store.exportJson(defaultExportMetadata());
@@ -581,7 +581,7 @@ test('inventory totals and groups react to settings, edits, and replacement', ()
         80,
     );
 
-    data.underlyingServices = [UnderlyingServiceDraftSchema.parse({ co2EstimateKg: 30 })];
+    data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({ co2EstimateKg: 30 })];
     assert.equal(results.totalUnderlyingEmissionsKg.result, 0);
     data.includeUnderlyingServices = true;
     assert.equal(results.totalUnderlyingEmissionsKg.result, 30);
@@ -753,14 +753,14 @@ test('existing results follow imported, loaded, and reset data without stale ref
     const results = useSurveyResultsStore();
     const data = useSurveyDataStore();
     assert.equal(results.totalLifespanEmissionsKg.result, null);
-    const assessment = MitsiStateDraftSchema.parse({});
+    const assessment = createAssessmentDraft();
     setupScope(assessment);
     assessment.scope.functionalUnit.resourceType = 'CPU';
     assessment.monitoringPeriod.unit = 'year';
     assessment.hardware = [
         { ...validHardware(), cpuQuantity: 2, impactManufacturingDistributionEol: 50 },
     ];
-    assessment.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    assessment.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 1000, energyConsumption: 100 }),
     );
     assert.equal(data.importJson(JSON.stringify(assessment)), true);
@@ -802,7 +802,7 @@ test('reading calculations never persists or normalizes the editable inputs in p
     const data = useSurveyDataStore();
     setupScope(data);
     data.monitoringPeriod.unit = 'year';
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 1000, energyConsumption: 100 }),
     );
     data.datacenters[0].energy.pue = '';
@@ -824,7 +824,7 @@ test('operational totals combine local energy with monitoring units and lifespan
     const results = useSurveyResultsStore();
     setupScope(data);
     data.scope.lifespanYears = 2;
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ energyConsumption: 3000, carbonIntensity: 400, pue: 1.5 }),
     );
     data.monitoringPeriod.value = 30;
@@ -1315,8 +1315,8 @@ test('combined emissions distinguish absent measurements, measured zeros and par
         },
     );
 
-    data.datacenters = [DatacenterDraftSchema.parse({ id: 'editing-dc' })];
-    data.underlyingServices = [UnderlyingServiceDraftSchema.parse({ id: 'editing-service' })];
+    data.datacenters = [DatacenterAnswersSchema.parse({ id: 'editing-dc' })];
+    data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({ id: 'editing-service' })];
     const [dc] = data.datacenters;
     const [service] = data.underlyingServices;
     assert.equal(results.totalLifespanEmissionsKg.success, 'partial');
@@ -1344,7 +1344,7 @@ test('combined emissions distinguish absent measurements, measured zeros and par
     assert.equal(results.totalLifespanEmissionsKg.result, 12);
     assert.deepEqual(results.totalLifespanEmissionsKg.ignoredInputs, [data.hardware[0], dc]);
     data.hardware[0].impactManufacturingDistributionEol = 8;
-    dc.energy = DatacenterEnergyDraftSchema.parse(
+    dc.energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ energyConsumption: 10, carbonIntensity: 1000 }),
     );
     assert.equal(results.totalLifespanEmissionsKg.success, 'partial');
@@ -1380,7 +1380,7 @@ test('combined diagnostics preserve shared operational errors without inventing 
     data.hardware = [{ ...validHardware(), impactManufacturingDistributionEol: 20 }];
     data.monitoringPeriod.value = null;
     data.includeUnderlyingServices = true;
-    data.underlyingServices = [UnderlyingServiceDraftSchema.parse({})];
+    data.underlyingServices = [UnderlyingServiceAnswersSchema.parse({})];
     const total = results.totalLifespanEmissionsKg;
     assert.equal(total.success, 'partial');
     assert.equal(total.result, 20);
@@ -1757,7 +1757,7 @@ test('hardware computations return results and field-specific Zod errors without
     ];
 
     for (const [name, measurements, expected] of cases) {
-        const row = Object.freeze({ ...HardwareItemDraftSchema.parse({}), ...measurements });
+        const row = Object.freeze({ ...HardwareItemAnswersSchema.parse({}), ...measurements });
         assert.deepEqual(
             { ...results[name](row) },
             {
@@ -1819,7 +1819,7 @@ test('hardware computations return results and field-specific Zod errors without
 
     // Impact needs no quantity; memory and storage need no impact or hardware quantity.
     const unrelatedInvalid = Object.freeze({
-        ...HardwareItemDraftSchema.parse({}),
+        ...HardwareItemAnswersSchema.parse({}),
         quantity: null,
         impactManufacturingDistributionEol: 12,
         memoryQuantity: 2,
@@ -1835,7 +1835,7 @@ test('hardware computations return results and field-specific Zod errors without
 test('failed subtotals do not create an embodied contribution from excluded unfinished rows', () => {
     const data = useSurveyDataStore();
     const results = useSurveyResultsStore();
-    data.hardware = [HardwareItemDraftSchema.parse({ id: 'unfinished', isSecondHand: true })];
+    data.hardware = [HardwareItemAnswersSchema.parse({ id: 'unfinished', isSecondHand: true })];
     assert.equal(results.hardwareRowEmbodiedEmissionsKg(data.hardware[0]).success, 'failure');
     assert.equal(results.totalEmbodiedEmissionsKg.result, 0);
     assert.equal(results.totalLifespanEmissionsKg.result, null);
@@ -1846,13 +1846,13 @@ test('enabled underlying estimates must be valid for totals and assessment compl
     const results = useSurveyResultsStore();
     setupScope(data);
     data.hardware = [validHardware()];
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 0, energyConsumption: 100 }),
     );
     data.includeUnderlyingServices = true;
     data.underlyingServices = [
-        UnderlyingServiceDraftSchema.parse({ co2EstimateKg: 10 }),
-        UnderlyingServiceDraftSchema.parse({}),
+        UnderlyingServiceAnswersSchema.parse({ co2EstimateKg: 10 }),
+        UnderlyingServiceAnswersSchema.parse({}),
     ];
     for (const missing of [null, undefined, '', NaN, Infinity, '10']) {
         data.underlyingServices[1].co2EstimateKg = missing;
@@ -1881,10 +1881,10 @@ test('underlying sums retain service diagnostics and skip validation when disabl
     const results = useSurveyResultsStore();
     data.includeUnderlyingServices = true;
     data.underlyingServices = [
-        UnderlyingServiceDraftSchema.parse({ id: 'valid', co2EstimateKg: 10 }),
-        UnderlyingServiceDraftSchema.parse({ id: 'editing' }),
-        UnderlyingServiceDraftSchema.parse({ id: 'negative', co2EstimateKg: -3 }),
-        UnderlyingServiceDraftSchema.parse({ id: 'zero', co2EstimateKg: 0 }),
+        UnderlyingServiceAnswersSchema.parse({ id: 'valid', co2EstimateKg: 10 }),
+        UnderlyingServiceAnswersSchema.parse({ id: 'editing' }),
+        UnderlyingServiceAnswersSchema.parse({ id: 'negative', co2EstimateKg: -3 }),
+        UnderlyingServiceAnswersSchema.parse({ id: 'zero', co2EstimateKg: 0 }),
     ];
     const editing = data.underlyingServices[1];
     data.underlyingServices[0].name = undefined;
@@ -1956,7 +1956,7 @@ test('store-owned PUE presentation preserves supplied zero and rejects invalid e
     setupScope(data);
     data.monitoringPeriod.unit = 'year';
     const dc = data.datacenters[0];
-    dc.energy = DatacenterEnergyDraftSchema.parse(
+    dc.energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 400, energyConsumption: 3000 }),
     );
     for (const [pue, expected] of [
@@ -1997,7 +1997,7 @@ test('invalid resource selections fail before hardware validation and propagate 
     const results = useSurveyResultsStore();
     setupScope(data);
     data.monitoringPeriod.unit = 'year';
-    data.datacenters[0].energy = DatacenterEnergyDraftSchema.parse(
+    data.datacenters[0].energy = DatacenterEnergyAnswersSchema.parse(
         validEnergy({ carbonIntensity: 1000, energyConsumption: 100 }),
     );
     const invalidSelections = [

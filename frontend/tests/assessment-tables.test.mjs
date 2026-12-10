@@ -7,18 +7,20 @@ import ScopeDatacentersTable from '../src/components/scope/ScopeDatacentersTable
 import ScopeBoundaryItemsTable from '../src/components/scope/ScopeBoundaryItemsTable.vue';
 import EnergyDatacentersTable from '../src/components/energy/EnergyDatacentersTable.vue';
 import EnergyMonitoringPeriodForm from '../src/components/energy/EnergyMonitoringPeriodForm.vue';
+import EnergyConsumptionPage from '../src/pages/EnergyConsumptionPage.vue';
 import ResultsPage from '../src/pages/ResultsPage.vue';
 import ResultsEmbodiedSection from '../src/components/results/ResultsEmbodiedSection.vue';
 import ResultsTotalSection from '../src/components/results/ResultsTotalSection.vue';
 import ResultsFunctionalUnitSection from '../src/components/results/ResultsFunctionalUnitSection.vue';
 import ReportPreviewPage from '../src/pages/ReportPreviewPage.vue';
 import ScopePage from '../src/pages/ScopePage.vue';
-import { ScopeDraftSchema, BoundaryItemDraftSchema } from '../src/models/Scope/schema.ts';
+import { useErrorSummary } from '../src/composables/useErrorSummary.ts';
+import { ScopeAnswersSchema, BoundaryItemAnswersSchema } from '../src/models/Scope/schema.ts';
 import {
-    DatacenterDraftSchema,
+    DatacenterAnswersSchema,
     DatacenterGeneralInfoSchema,
 } from '../src/models/Datacenter/schema.ts';
-import { HardwareItemDraftSchema } from '../src/models/HardwareItem/schema.ts';
+import { HardwareItemAnswersSchema } from '../src/models/HardwareItem/schema.ts';
 import { ResourceTypeSchema } from '../src/models/FunctionalUnit/schema.ts';
 import en from '../src/i18n/en-GB/index.ts';
 import { renderTables, renderInventoryDialog } from './helpers/render-tables.mjs';
@@ -26,8 +28,15 @@ import { setupScope, validEnergy, validHardware } from './helpers/survey-fixture
 
 const text = (html) => html.replace(/<[^>]*>/g, '');
 
+async function tooltipText(tooltip) {
+    const html = await renderToString(
+        createSSRApp({ render: () => h('div', tooltip.$slots.default()) }),
+    );
+    return text(html);
+}
+
 const datacenter = () =>
-    DatacenterDraftSchema.parse({
+    DatacenterAnswersSchema.parse({
         id: 'dc-1',
         generalInfo: { abbreviation: 'DC', name: 'Test datacenter' },
     });
@@ -80,7 +89,7 @@ test('scope deletion still blocks referenced datacenters and confirms unreferenc
     const used = await renderTables(ScopeDatacentersTable, {
         setupStore(store) {
             store.datacenters = [datacenter()];
-            store.hardware = [HardwareItemDraftSchema.parse({ id: 'h1', datacenterId: 'dc-1' })];
+            store.hardware = [HardwareItemAnswersSchema.parse({ id: 'h1', datacenterId: 'dc-1' })];
         },
     });
     assert.match(used.html, /1 inventory row/);
@@ -105,7 +114,7 @@ test('boundary rows render sentence inputs and edit selected collection only', a
         const result = await renderTables(ScopeBoundaryItemsTable, {
             props: { kind },
             setupStore(store) {
-                store.scope[`${kind}Items`] = [BoundaryItemDraftSchema.parse({ id: 'b1' })];
+                store.scope[`${kind}Items`] = [BoundaryItemAnswersSchema.parse({ id: 'b1' })];
             },
         });
         const { prefix, add } = en.scopeBoundary[kind];
@@ -152,7 +161,7 @@ test('energy summary table is a compact master list; clear requires confirmation
     const result = await renderTables(EnergyDatacentersTable, {
         setupStore(store) {
             store.datacenters = [
-                DatacenterDraftSchema.parse({
+                DatacenterAnswersSchema.parse({
                     id: 'dc-1',
                     generalInfo: { abbreviation: 'DC', name: 'Test datacenter' },
                     energy: validEnergy({
@@ -232,7 +241,7 @@ test('results preserve translated report headers, excluded totals and missing op
         setupStore(store) {
             store.datacenters = [datacenter()];
             store.hardware = [
-                HardwareItemDraftSchema.parse({
+                HardwareItemAnswersSchema.parse({
                     id: 'h1',
                     name: 'Reused server',
                     quantity: 2,
@@ -271,12 +280,12 @@ test('embodied results render the available partial total while retaining unfini
     const result = await renderTables(ResultsEmbodiedSection, {
         setupStore(store) {
             store.hardware = [
-                HardwareItemDraftSchema.parse({
+                HardwareItemAnswersSchema.parse({
                     id: 'valid',
                     quantity: 2,
                     impactManufacturingDistributionEol: 12,
                 }),
-                HardwareItemDraftSchema.parse({ id: 'unfinished' }),
+                HardwareItemAnswersSchema.parse({ id: 'unfinished' }),
             ];
         },
     });
@@ -298,7 +307,7 @@ test('embodied results render the available partial total while retaining unfini
 });
 
 test('select and toggle edits write through to the store', async () => {
-    const row = HardwareItemDraftSchema.parse({ id: 'h1' });
+    const row = HardwareItemAnswersSchema.parse({ id: 'h1' });
     const inventory = await renderInventoryDialog({
         row,
         datacenters: [datacenter()],
@@ -327,11 +336,36 @@ test('select and toggle edits write through to the store', async () => {
     assert.equal(scope.store.scope.functionalUnit.resourceType, 'GPU');
 });
 
+test('monitoring period shows value, unit, and comment with shared diagnostic labels', async () => {
+    let issues;
+    const result = await renderTables({
+        setup() {
+            ({ issues } = useErrorSummary());
+            return () => h(EnergyConsumptionPage);
+        },
+    });
+    const controls = result.instances.filter((control) =>
+        control.$options.__name?.startsWith('ZodValidated'),
+    );
+    assert.deepEqual(
+        controls.map((control) => [control.$attrs['data-field'], control.$props.label]),
+        [
+            ['value', en.energyColumns.value],
+            ['unit', en.energyColumns.unit],
+            ['comment', en.energyMonitorCommentLabel],
+        ],
+    );
+    const issue = issues.value.find(({ id }) => id === 'energy-period-static-value');
+    assert.equal(issue.fieldLabel, en.energyColumns.value);
+    const tooltips = await Promise.all(result.tooltips.map(tooltipText));
+    assert.ok(tooltips.includes(en.energyMonitorTooltip));
+});
+
 test('results and report share partial totals, PUE labels, functional units and stable row keys', async () => {
     for (const component of [ResultsPage, ReportPreviewPage]) {
         const result = await renderTables(component, {
             setupStore(store) {
-                store.scope = ScopeDraftSchema.parse({
+                store.scope = ScopeAnswersSchema.parse({
                     organizationName: 'EPFL',
                     assessors: 'Assessor',
                     serviceName: 'Research service',
@@ -347,7 +381,7 @@ test('results and report share partial totals, PUE labels, functional units and 
                 store.monitoringPeriod.unit = 'year';
                 store.monitoringPeriod.value = 1;
                 store.datacenters = [
-                    DatacenterDraftSchema.parse({
+                    DatacenterAnswersSchema.parse({
                         id: 'ready',
                         generalInfo: { name: 'Ready', abbreviation: 'R' },
                         energy: validEnergy({
@@ -356,7 +390,7 @@ test('results and report share partial totals, PUE labels, functional units and 
                             pue: 1.5,
                         }),
                     }),
-                    DatacenterDraftSchema.parse({
+                    DatacenterAnswersSchema.parse({
                         id: 'draft',
                         generalInfo: { name: 'Draft', abbreviation: 'D' },
                     }),
@@ -459,14 +493,7 @@ test('section titles expose the info icon tooltip when a title tooltip is provid
     // General has no tooltip, so its heading stays plain.
     assert.match(scope.html, /q-item__label">General <!--v-if-->/);
 
-    const tooltipTexts = await Promise.all(
-        scope.tooltips.map(async (tooltip) => {
-            const html = await renderToString(
-                createSSRApp({ render: () => h('div', tooltip.$slots.default()) }),
-            );
-            return text(html);
-        }),
-    );
+    const tooltipTexts = await Promise.all(scope.tooltips.map(tooltipText));
     for (const message of [
         en.scopeFunctionSectionTooltip,
         en.scopeFuSectionTooltip,

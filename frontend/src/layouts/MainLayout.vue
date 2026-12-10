@@ -183,7 +183,7 @@
         </q-page-container>
         <q-footer bordered class="bg-white text-dark">
             <q-toolbar class="assessment-summary q-px-md items-center">
-                <span class="text-caption text-grey-7">{{ savedText }}</span>
+                <span class="text-caption text-grey-7" role="status">{{ savedText }}</span>
                 <span v-if="exportedText" class="text-caption text-grey-6 q-ml-sm">
                     · {{ exportedText }}
                 </span>
@@ -440,16 +440,19 @@ function formatFunctionalUnitGrams(value: number): string {
     });
 }
 
-const savedText = computed<string>(() =>
-    surveyData.savedAt === null
+const savedText = computed<string>(() => {
+    if (surveyData.saveStatus === 'failed') return t('mainFooterSaveFailed');
+    if (surveyData.saveStatus === 'unreadable') return t('mainFooterDraftUnreadable');
+
+    return surveyData.savedAt === null
         ? t('mainFooterNeverSaved')
         : t('mainFooterSavedAt', {
               dateTime: new Intl.DateTimeFormat(locale.value, {
                   dateStyle: 'medium',
                   timeStyle: 'medium',
               }).format(surveyData.savedAt),
-          }),
-);
+          });
+});
 
 const exportedText = computed<string | null>(() =>
     surveyData.exportedAt

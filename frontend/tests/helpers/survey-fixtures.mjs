@@ -1,9 +1,9 @@
-import { ScopeDraftSchema } from '../../src/models/Scope/schema.ts';
-import { DatacenterDraftSchema } from '../../src/models/Datacenter/schema.ts';
-import { HardwareItemDraftSchema } from '../../src/models/HardwareItem/schema.ts';
+import { ScopeAnswersSchema } from '../../src/models/Scope/schema.ts';
+import { DatacenterAnswersSchema } from '../../src/models/Datacenter/schema.ts';
+import { HardwareItemAnswersSchema } from '../../src/models/HardwareItem/schema.ts';
 
 function validScope() {
-    return ScopeDraftSchema.parse({
+    return ScopeAnswersSchema.parse({
         organizationName: 'EPFL',
         assessors: 'Assessor',
         serviceName: 'Service',
@@ -33,14 +33,14 @@ export function setupScope(store) {
     store.scope = validScope();
     store.monitoringPeriod.value = 1;
     store.datacenters.push(
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'dc1',
             generalInfo: { name: 'Datacenter', abbreviation: 'DC' },
         }),
     );
 }
 export function validHardware() {
-    return HardwareItemDraftSchema.parse({
+    return HardwareItemAnswersSchema.parse({
         id: 'h1',
         datacenterId: 'dc1',
         name: 'Server',

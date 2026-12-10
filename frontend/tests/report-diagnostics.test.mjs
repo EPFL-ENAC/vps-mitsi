@@ -8,8 +8,8 @@ import ResultsEmbodiedSection from '../src/components/results/ResultsEmbodiedSec
 import ResultsOperationalSection from '../src/components/results/ResultsOperationalSection.vue';
 import ResultsTotalSection from '../src/components/results/ResultsTotalSection.vue';
 import ResultsFunctionalUnitSection from '../src/components/results/ResultsFunctionalUnitSection.vue';
-import { UnderlyingServiceDraftSchema } from '../src/models/UnderlyingService/schema.ts';
-import { DatacenterDraftSchema } from '../src/models/Datacenter/schema.ts';
+import { UnderlyingServiceAnswersSchema } from '../src/models/UnderlyingService/schema.ts';
+import { DatacenterAnswersSchema } from '../src/models/Datacenter/schema.ts';
 import en from '../src/i18n/en-GB/index.ts';
 import { renderTables } from './helpers/render-tables.mjs';
 import { setupScope, validEnergy, validHardware } from './helpers/survey-fixtures.mjs';
@@ -39,7 +39,7 @@ function setupIncomplete(store) {
         impactManufacturingDistributionEol: null,
     });
     store.datacenters.push(
-        DatacenterDraftSchema.parse({
+        DatacenterAnswersSchema.parse({
             id: 'draft-dc',
             generalInfo: { abbreviation: 'D', name: 'Draft datacenter' },
         }),
@@ -119,7 +119,7 @@ test('collector excludes successful zeros, v2 computations and failed row-only o
     );
     assert.deepEqual(result.results.allUnsuccessfulComputations(), []);
     result.store.includeUnderlyingServices = true;
-    result.store.underlyingServices = [UnderlyingServiceDraftSchema.parse({})];
+    result.store.underlyingServices = [UnderlyingServiceAnswersSchema.parse({})];
     assert.deepEqual(
         result.results.allUnsuccessfulComputations().map(({ name }) => name),
         [

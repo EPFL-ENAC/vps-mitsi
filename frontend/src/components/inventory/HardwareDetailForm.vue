@@ -21,6 +21,7 @@
                             <ZodValidatedTextInput
                                 v-if="row.category === 'other'"
                                 v-model="row.categoryOther"
+                                :autosave-on-blur="false"
                                 :schema="HardwareItemSchema.shape.categoryOther"
                                 :label="$t('inventoryColumns.categoryOther')"
                                 :data-row-id="row.id"
@@ -45,6 +46,7 @@
                             <ZodValidatedSelect
                                 v-else
                                 v-model="row.category"
+                                :autosave-on-blur="false"
                                 :schema="HardwareItemSchema.shape.category"
                                 :options="categoryOptions"
                                 :label="$t('inventoryColumns.category')"
@@ -581,7 +583,6 @@ import ComputationResultDisplay from 'src/components/ComputationResultDisplay.vu
 
 import {
     type HardwareItem,
-    type StorageType,
     HardwareCategorySchema,
     HardwareItemSchema,
     StorageCasingSchema,
@@ -643,8 +644,7 @@ function resetCustomCategory(): void {
 }
 
 /** Storage technology only applies to SSDs: clear it when the type changes away. */
-function onStorageTypeUpdate(storageType: StorageType | undefined): void {
-    row.value.storageType = storageType;
+function onStorageTypeUpdate(storageType: HardwareItem['storageType']): void {
     if (storageType !== 'SSD') row.value.storageTechnology = undefined;
 }
 </script>

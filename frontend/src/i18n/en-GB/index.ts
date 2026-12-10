@@ -24,14 +24,13 @@ export default {
     welcomeStepInventory: 'Hardware inventory',
     welcomeStepEnergy: 'Energy consumption',
     welcomeFootnote:
-        'Your draft is stored only in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
+        'Your draft is automatically saved in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
     // --- Main layout (header, nav rail, footer) ---
     mainMenuAriaLabel: 'Menu',
     mainLogoAlt: 'EPFL',
     mainBrand: 'MITSI',
     mainTagline: 'IT service carbon impact assessment',
-    mainSaveFailed:
-        'Could not save the assessment. Check invalid fields and available browser storage, then try again.',
+    mainSaveFailed: 'Could not save the draft in this browser. Try saving again.',
     mainSave: 'Save',
     mainExport: 'Export',
     mainExportSuccess: 'File successfully downloaded.',
@@ -82,6 +81,8 @@ export default {
     mainFooterPerFu: 'Per functional unit: {value}',
     mainFooterSavedAt: 'Last saved: {dateTime}',
     mainFooterNeverSaved: 'Never saved',
+    mainFooterSaveFailed: 'Draft save failed. Use Save to retry.',
+    mainFooterDraftUnreadable: 'Could not restore the stored draft. Save to replace it.',
     mainFooterExportedAt: 'Exported {timeAgo}',
     mainTimeAgoJustNow: 'just now',
     mainTimeAgoMinutes: '{n} min ago',
@@ -102,22 +103,31 @@ export default {
         },
     },
     // --- Scope page ---
+    scope: {
+        organizationName: 'Name of the organization',
+        assessors: 'People working on the evaluation',
+        serviceName: 'Name of the IT service',
+        function: 'Function',
+        functionalUnit: 'Functional unit',
+        lifespanYears: 'Service lifespan',
+        resourceTypeOther: 'Resource name',
+        usageDuration: 'Usage duration',
+        timeUnit: 'Time unit',
+        resourceCount: 'Resource count',
+        resourceType: 'Resource type',
+        manualFleetCount: 'Total fleet count',
+    },
     scopePageTitle: 'Scope of the assessment',
     scopeBlockFirstHint:
         'Complete this block first — it defines the datacenters and the functional unit the rest of the assessment refers to.',
     // General (report-only zone)
     scopeGeneralTitle: 'General',
-    scopeOrganizationLabel: 'Name of the organization',
-    scopeAssessorsLabel: 'People working on the evaluation',
-    scopeServiceNameLabel: 'Name of the IT service',
     scopeServiceNameTooltip: 'For example: HPC service',
     // Function
     scopeFunctionTitle: 'Function',
     scopeFunctionSectionTooltip:
         'Specifies the type of service provided (for example: compute service using CPUs, hot storage service using SSD disks)',
-    scopeFunctionLabel: 'Function',
     scopeFunctionTooltip: 'For example: Computing service using GPU nodes (H100)',
-    scopeFunctionalUnitLabel: 'Functional unit',
     scopeFuSectionTooltip:
         'Allows to quantify the function by specifying the type and the quantity of resource that primarily perform the service.',
     scopeFuBefore: 'Usage of',
@@ -137,7 +147,6 @@ export default {
         RAM: 'RAM',
         Other: 'Other',
     },
-    scopeFuResourceTypeOtherPlaceholder: 'Resource name',
     scopeFuResourceTypeOtherTooltip: 'e.g. sessions — the custom resource of one usage',
     scopeFuManualFleetCountTooltip:
         'Total quantity of this resource active across the entire infrastructure',
@@ -192,7 +201,6 @@ export default {
     // Lifespan
     scopeLifespanTitle: 'Lifespan',
     scopeLifespanTooltip: 'Specifies the service lifetime',
-    scopeLifespanLabel: 'Service lifespan',
     scopeLifespanYears: 'years',
     // --- Hardware inventory page ---
     inventoryPageTitle: 'Embodied emissions — hardware inventory',
@@ -298,8 +306,6 @@ export default {
     energyMonitorTitle: 'Usage monitoring period',
     energyMonitorTooltip:
         'The period during which the amount of energy emitted by the service is reported',
-    energyMonitorUnitLabel: 'Unit',
-    energyMonitorValueLabel: 'Number of unit',
     energyMonitorCommentLabel: 'Comment',
     energyMonitorUnit_day: 'day',
     energyMonitorUnit_week: 'week',
@@ -315,6 +321,8 @@ export default {
     energyPueTooltip: 'Power usage effectiveness of the datacenter',
     energyConsumptionTooltip: "Energy consumed by the service's IT hardware in the datacenter",
     energyColumns: {
+        unit: 'Unit',
+        value: 'Number of unit',
         datacenter: 'Datacenter',
         comment: 'Datacenter comment',
         location: 'Location',

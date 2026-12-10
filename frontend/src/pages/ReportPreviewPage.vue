@@ -46,7 +46,7 @@
                         <div class="q-gutter-y-md text-body1">
                             <div>
                                 <div class="text-caption text-weight-bold text-grey-7">
-                                    {{ $t('scopeOrganizationLabel') }}
+                                    {{ $t('scope.organizationName') }}
                                 </div>
                                 <div class="text-h6">
                                     {{ surveyData.scope.organizationName || '—' }}
@@ -55,7 +55,7 @@
 
                             <div>
                                 <div class="text-caption text-weight-bold text-grey-7">
-                                    {{ $t('scopeAssessorsLabel') }}
+                                    {{ $t('scope.assessors') }}
                                 </div>
                                 <div class="text-h6">{{ surveyData.scope.assessors || '—' }}</div>
                             </div>
@@ -89,7 +89,7 @@
                 <ReportSheet id="report-scope" :title="$t('scopePageTitle')">
                     <div class="q-mb-md">
                         <div class="text-weight-bold text-subtitle2">
-                            {{ $t('scopeFunctionLabel') }}
+                            {{ $t('scope.function') }}
                         </div>
                         <div class="text-body2 text-grey-9">
                             {{ surveyData.scope.function || '—' }}
@@ -102,7 +102,7 @@
 
                     <div class="q-mb-lg">
                         <div class="text-weight-bold text-subtitle2">
-                            {{ $t('scopeLifespanLabel') }}
+                            {{ $t('scope.lifespanYears') }}
                         </div>
                         <div class="text-body2 text-grey-9">
                             {{

@@ -26,7 +26,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.organizationName"
-                        :label="$t('scopeOrganizationLabel')"
+                        :label="$t('scope.organizationName')"
                         :schema="ScopeSchema.shape.organizationName"
                         data-field="organizationName"
                         dense
@@ -36,7 +36,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.assessors"
-                        :label="$t('scopeAssessorsLabel')"
+                        :label="$t('scope.assessors')"
                         :schema="ScopeSchema.shape.assessors"
                         data-field="assessors"
                         dense
@@ -46,7 +46,7 @@
                 <div class="col-12 col-md-4">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.serviceName"
-                        :label="$t('scopeServiceNameLabel')"
+                        :label="$t('scope.serviceName')"
                         :schema="ScopeSchema.shape.serviceName"
                         data-field="serviceName"
                         dense
@@ -70,7 +70,7 @@
                 <div class="col-12">
                     <ZodValidatedTextInput
                         v-model="surveyData.scope.function"
-                        :label="$t('scopeFunctionLabel')"
+                        :label="$t('scope.function')"
                         :schema="ScopeSchema.shape.function"
                         data-field="function"
                         dense
@@ -83,7 +83,7 @@
                 <div class="col-12">
                     <div class="text-subtitle2 q-mb-xs">
                         <span :class="{ 'zod-required-label': fuRequired }">
-                            {{ $t('scopeFunctionalUnitLabel') }}
+                            {{ $t('scope.functionalUnit') }}
                         </span>
                         <InfoTooltip :text="$t('scopeFuSectionTooltip')" />
                     </div>
@@ -150,7 +150,7 @@
                             class="scope-fu-text"
                             :schema="FunctionalUnitSchema.shape.resourceTypeOther"
                             data-field="resourceTypeOther"
-                            :placeholder="$t('scopeFuResourceTypeOtherPlaceholder')"
+                            :placeholder="$t('scope.resourceTypeOther')"
                             dense
                             outlined
                             hide-bottom-space
@@ -213,7 +213,7 @@
             <ZodValidatedNumberInput
                 v-model="surveyData.scope.lifespanYears"
                 class="scope-lifespan"
-                :label="$t('scopeLifespanLabel')"
+                :label="$t('scope.lifespanYears')"
                 :suffix="$t('scopeLifespanYears')"
                 :schema="ScopeSchema.shape.lifespanYears"
                 data-field="lifespanYears"
@@ -236,6 +236,7 @@ import ZodValidatedSelect from 'src/components/inputs/ZodValidatedSelect.vue';
 import { isSchemaRequired } from 'src/composables/useValidation';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { onBeforeRouteLeave } from 'vue-router';
 
 import ScopeDatacentersTable from 'src/components/scope/ScopeDatacentersTable.vue';
 import ScopeBoundaryItemsTable from 'src/components/scope/ScopeBoundaryItemsTable.vue';
@@ -246,6 +247,7 @@ import { normalizeKey } from 'src/utils/format';
 import { useAssessmentQueryFocus } from 'src/composables/useAssessmentQueryFocus';
 
 const surveyData = useSurveyDataStore();
+onBeforeRouteLeave(() => surveyData.autosave());
 
 const { registerSection } = useAssessmentQueryFocus();
 
