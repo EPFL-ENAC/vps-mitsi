@@ -203,7 +203,7 @@ test('treemap tooltips escape assessment names and keep the value on a second li
     );
 });
 
-test('datacenter treemap sorts emissions into equal-width bands with correct shares', async () => {
+test('datacenter treemap sorts emissions into proportional bands with correct shares', async () => {
     const result = await renderTables(ResultsOperationalSection, {
         props: { showChart: true },
         setupStore(store) {
@@ -231,7 +231,7 @@ test('datacenter treemap sorts emissions into equal-width bands with correct sha
             {
                 type: 'treemap',
                 left: '0%',
-                width: '50%',
+                width: '75%',
                 data: [
                     {
                         name: 'L — Larger',
@@ -242,8 +242,8 @@ test('datacenter treemap sorts emissions into equal-width bands with correct sha
             },
             {
                 type: 'treemap',
-                left: '50%',
-                width: '50%',
+                left: '75%',
+                width: '25%',
                 data: [
                     {
                         name: 'S — Smaller',
@@ -266,6 +266,11 @@ test('datacenter treemap sorts emissions into equal-width bands with correct sha
         (match) => match[1],
     );
     assert.deepEqual(captions, ['L — Larger', 'S — Smaller']);
+    // Captions sit under their band, so their flex weight tracks the emission share.
+    const captionFlex = [
+        ...result.html.matchAll(/datacenter-captions__item" style="([^"]+)"/g),
+    ].map((match) => match[1]);
+    assert.deepEqual(captionFlex, ['flex-grow:75;', 'flex-grow:25;']);
 });
 
 for (const embodiedStatus of statuses) {
