@@ -59,6 +59,18 @@
                                 round
                                 dense
                                 size="sm"
+                                :icon="symRoundedContentCopy"
+                                text-color="dark"
+                                :aria-label="$t('inventoryDuplicateRow')"
+                                @click="duplicateRow(slotProps.row)"
+                            >
+                                <q-tooltip>{{ $t('inventoryDuplicateRow') }}</q-tooltip>
+                            </q-btn>
+                            <q-btn
+                                flat
+                                round
+                                dense
+                                size="sm"
                                 :icon="symRoundedDelete"
                                 text-color="negative"
                                 :aria-label="$t('inventoryDeleteRow')"
@@ -81,8 +93,9 @@ import {
     symRoundedDelete,
     symRoundedEdit,
     symRoundedVisibility,
+    symRoundedContentCopy,
 } from '@quasar/extras/material-symbols-rounded';
-import { computed, useTemplateRef } from 'vue';
+import { computed, useTemplateRef, toRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useQuasar, type QTableColumn } from 'quasar';
 import type { z } from 'zod';
@@ -168,6 +181,15 @@ function rowName(row: HardwareItem): string {
 function datacenterLabel(row: HardwareItem): string {
     const dc = surveyData.datacenters.find((item) => item.id === row.datacenterId);
     return dc ? formatDatacenterName(dc) : '—';
+}
+
+function duplicateRow(row: HardwareItem): void {
+    const index = surveyData.hardware.findIndex((h) => h.id === row.id);
+    if (index < 0) return;
+
+    const copy: HardwareItem = { ...toRaw(row), id: crypto.randomUUID() };
+    surveyData.hardware.splice(index + 1, 0, copy);
+    surveyData.autosave();
 }
 
 function confirmDeleteRow(row: HardwareItem): void {

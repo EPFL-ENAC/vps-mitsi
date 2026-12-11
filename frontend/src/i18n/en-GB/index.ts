@@ -215,6 +215,7 @@ export default {
     inventoryDeleteRow: 'Delete',
     inventoryViewRow: 'View',
     inventoryEditRow: 'Edit',
+    inventoryDuplicateRow: 'Duplicate row',
     inventoryDeleteConfirmTitle: 'Delete row',
     inventoryDeleteConfirmMessage:
         'Delete {name}? This removes the hardware row from the inventory.',
