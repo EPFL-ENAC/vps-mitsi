@@ -183,11 +183,37 @@ function datacenterLabel(row: HardwareItem): string {
     return dc ? formatDatacenterName(dc) : '—';
 }
 
+function nextDuplicateName(source: HardwareItem): string {
+    const trimmed = source.name.trim();
+    if (!trimmed) return source.name;
+
+    const base = trimmed.replace(/_\d+$/, '');
+    const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const pattern = new RegExp(`^${escapedBase}(?:_(\\d+))?$`);
+
+    let maxCopy = 1;
+    for (const item of surveyData.hardware) {
+        if (item.datacenterId !== source.datacenterId) continue;
+
+        const match = item.name.trim().match(pattern);
+        if (match) {
+            maxCopy = Math.max(maxCopy, match[1] ? Number(match[1]) : 1);
+        }
+    }
+
+    return `${base}_${maxCopy + 1}`;
+}
+
 function duplicateRow(row: HardwareItem): void {
     const index = surveyData.hardware.findIndex((h) => h.id === row.id);
     if (index < 0) return;
 
-    const copy: HardwareItem = { ...toRaw(row), id: crypto.randomUUID() };
+    const raw = toRaw(row);
+    const copy: HardwareItem = {
+        ...raw,
+        id: crypto.randomUUID(),
+        name: nextDuplicateName(raw),
+    };
     surveyData.hardware.splice(index + 1, 0, copy);
     surveyData.autosave();
 }
