@@ -2,7 +2,12 @@
     <div v-if="hasData">
         <v-chart class="datacenter-treemap" :option="chartOption" autoresize />
         <ul class="datacenter-captions">
-            <li v-for="band in bands" :key="band.name" class="datacenter-captions__item">
+            <li
+                v-for="band in bands"
+                :key="band.name"
+                class="datacenter-captions__item"
+                :style="{ flexGrow: band.value }"
+            >
                 <div class="datacenter-captions__name">{{ band.name }}</div>
                 <div class="datacenter-captions__value">{{ formatKg(band.value) }}</div>
             </li>
@@ -60,23 +65,26 @@ function bandColor(rank: number, totalCount: number): string {
     return `rgba(210, 95, 95, ${opacity.toFixed(2)})`;
 }
 
-/**
- * ECharts sizes a treemap by value, so equal-width bands need one series. */
-function bandBounds(index: number, count: number): { left: string; width: string } {
-    const slice = 100 / count;
-    return { left: `${index * slice}%`, width: `${slice}%` };
-}
-
-/** Datacenters sorted by emission contribution descending. */
-const bands = computed(() =>
-    props.rows
+/** Datacenters sorted by emission contribution descending, with horizontal bounds. */
+const bands = computed(() => {
+    const sorted = props.rows
         .map((row) => ({
             name: formatDatacenterName(row.datacenter),
             value: row[props.metric === 'period' ? 'co2Period' : 'co2Lifespan'],
         }))
         .filter((band): band is { name: string; value: number } => band.value > 0)
-        .sort((a, b) => b.value - a.value),
-);
+        .sort((a, b) => b.value - a.value);
+
+    const total = sorted.reduce((sum, band) => sum + band.value, 0);
+    let offset = 0;
+
+    return sorted.map((band) => {
+        const width = total > 0 ? (band.value / total) * 100 : 0;
+        const item = { ...band, left: `${offset}%`, width: `${width}%` };
+        offset += width;
+        return item;
+    });
+});
 
 /** Share of the operational total, as a one-decimal percentage label. */
 function shareOf(value: number): string {
@@ -107,7 +115,8 @@ const chartOption = computed<ECOption>(() => ({
                 itemStyle: { color: bandColor(rank, bands.value.length) },
             },
         ],
-        ...bandBounds(rank, bands.value.length),
+        left: band.left,
+        width: band.width,
         top: 0,
         bottom: 0,
         roam: false,
@@ -140,18 +149,24 @@ const chartOption = computed<ECOption>(() => ({
 
 .datacenter-captions {
     display: flex;
-    /* Matches the chart's 2px tile gutter, captions sit under their band. */
-    gap: 2px;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
 }
 
 .datacenter-captions__item {
-    /* Bands are equal width, so captions are too. */
+    /* Width is weighted by emission share via inline flex-grow; 2px matches tile borderWidth. */
+    flex: 0 1 0;
     min-width: 0;
-    flex: 1 1 0;
+    padding: 0;
     overflow: hidden;
+}
+
+.datacenter-captions__name,
+.datacenter-captions__value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .datacenter-captions__name {
