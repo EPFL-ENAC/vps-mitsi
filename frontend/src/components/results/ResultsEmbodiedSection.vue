@@ -158,6 +158,7 @@
                     :groups="surveyResults.embodiedEmissionsByCategory"
                     :grand-total="surveyResults.totalEmbodiedEmissionsKg.result"
                     variant="element"
+                    :interactive="interactive"
                 />
             </div>
             <div class="col-12 col-sm-6">
@@ -178,6 +179,7 @@
                     :groups="surveyResults.embodiedEmissionsByCategory"
                     :grand-total="surveyResults.totalEmbodiedEmissionsKg.result"
                     variant="category"
+                    :interactive="interactive"
                 />
             </div>
         </div>
