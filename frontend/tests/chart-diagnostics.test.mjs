@@ -137,12 +137,12 @@ test('datacenter heading preserves status, named inputs, chart values and percen
         if (result.charts.length) {
             const option = result.charts[0].option;
             assert.equal(option.series.length, 1);
-            assert.equal(option.series[0].type, 'treemap');
-            assert.deepEqual(option.series[0].data, [
-                { name: 'DC — Datacenter', value: 100, itemStyle: { color: RED_SCALE[0] } },
-            ]);
+            assert.equal(option.series[0].type, 'bar');
+            assert.equal(option.series[0].showBackground, true);
+            assert.equal(option.series[0].itemStyle.color, RED_SCALE[0]);
+            assert.deepEqual(option.series[0].data, [{ name: 'DC — Datacenter', value: 100 }]);
             assert.equal(
-                option.tooltip.formatter({ name: 'DC — Datacenter', value: 100 }),
+                option.tooltip.formatter({ dataIndex: 0 }),
                 'DC — Datacenter<br/>100.00 (100.0%)',
             );
         }
@@ -155,7 +155,7 @@ test('datacenter heading preserves status, named inputs, chart values and percen
     assert.equal(text(heading(zero.html, en.resultsChartTreemapByDatacenter)), '');
 });
 
-test('treemap tooltips escape assessment names and keep the value on a second line', async () => {
+test('chart tooltips escape assessment names and keep the value on a second line', async () => {
     const name = 'R&D <Lab>';
     const escapedName = 'R&amp;D &lt;Lab&gt;';
     const categoryName = 'Compute & Storage <rack>';
@@ -198,12 +198,12 @@ test('treemap tooltips escape assessment names and keep the value on a second li
     });
     const { option } = operational.charts[0];
     assert.equal(
-        option.tooltip.formatter(option.series[0].data[0]),
+        option.tooltip.formatter({ dataIndex: 0 }),
         `DC — ${escapedName}<br/>100.00 (100.0%)`,
     );
 });
 
-test('datacenter treemap sorts emissions into equal-width bands with correct shares', async () => {
+test('datacenter bars sort emissions descending with correct shares', async () => {
     const result = await renderTables(ResultsOperationalSection, {
         props: { showChart: true },
         setupStore(store) {
@@ -225,47 +225,33 @@ test('datacenter treemap sorts emissions into equal-width bands with correct sha
     assert.equal(result.results.totalOperationalEmissionsKg.result, 100);
     assert.equal(result.charts.length, 1);
     const option = result.charts[0].option;
+    assert.equal(option.series.length, 1);
+    assert.equal(option.series[0].type, 'bar');
+    assert.equal(option.series[0].showBackground, true);
+    assert.equal(option.series[0].itemStyle.color, RED_SCALE[0]);
+    assert.equal(option.xAxis.max, 100);
+    assert.deepEqual(option.series[0].data, [
+        { name: 'L — Larger', value: 75 },
+        { name: 'S — Smaller', value: 25 },
+    ]);
     assert.deepEqual(
-        option.series.map(({ type, left, width, data }) => ({ type, left, width, data })),
-        [
-            {
-                type: 'treemap',
-                left: '0%',
-                width: '50%',
-                data: [
-                    {
-                        name: 'L — Larger',
-                        value: 75,
-                        itemStyle: { color: 'rgba(210, 95, 95, 1.00)' },
-                    },
-                ],
-            },
-            {
-                type: 'treemap',
-                left: '50%',
-                width: '50%',
-                data: [
-                    {
-                        name: 'S — Smaller',
-                        value: 25,
-                        itemStyle: { color: 'rgba(210, 95, 95, 0.60)' },
-                    },
-                ],
-            },
-        ],
+        option.yAxis.map((axis) => axis.inverse),
+        [true, true],
     );
-    for (const series of option.series) {
-        const item = series.data[0];
-        assert.equal(series.label.formatter(item), `${item.value.toFixed(1)}%`);
+    assert.deepEqual(option.yAxis[0].data, ['L — Larger', 'S — Smaller']);
+    const bands = [
+        { dataIndex: 0, name: 'L — Larger', value: 75 },
+        { dataIndex: 1, name: 'S — Smaller', value: 25 },
+    ];
+    for (const { dataIndex, name, value } of bands) {
         assert.equal(
-            option.tooltip.formatter(item),
-            `${item.name}<br/>${item.value.toFixed(2)} (${item.value.toFixed(1)}%)`,
+            option.tooltip.formatter({ dataIndex }),
+            `${name}<br/>${value.toFixed(2)} (${value.toFixed(1)}%)`,
         );
     }
-    const captions = [...result.html.matchAll(/class="datacenter-captions__name">([^<]+)</g)].map(
-        (match) => match[1],
-    );
-    assert.deepEqual(captions, ['L — Larger', 'S — Smaller']);
+    // No HTML captions remain: the whole chart is drawn by ECharts.
+    assert.doesNotMatch(result.html, /datacenter-captions/);
+    assert.doesNotMatch(result.html, /datacenter-treemap/);
 });
 
 for (const embodiedStatus of statuses) {
