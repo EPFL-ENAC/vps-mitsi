@@ -152,7 +152,7 @@ export async function renderTables(
         modalDialogs: instances.filter((instance) => instance.$options.name === 'QDialog'),
         tables: instances.filter((instance) => instance.$options.name === 'QTable'),
         datacenterCharts: instances.filter(
-            (instance) => instance.$options.__name === 'DatacentersTreemapChart',
+            (instance) => instance.$options.__name === 'DatacentersBarChart',
         ),
         splitCharts: instances.filter(
             (instance) => instance.$options.__name === 'TotalSplitPieChart',
