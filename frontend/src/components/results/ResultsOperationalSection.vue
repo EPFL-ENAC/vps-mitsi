@@ -66,7 +66,7 @@
                     }}</template>
                 </ComputationResultDisplay>
             </div>
-            <DatacentersTreemapChart
+            <DatacentersBarChart
                 :rows="surveyResults.datacenterOperationalResults.result ?? []"
                 :total="surveyResults.totalOperationalEmissionsKg.result"
                 metric="lifespan"
@@ -83,7 +83,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { QTableColumn } from 'quasar';
 import { formatDatacenterName, formatKg, formatPueInclusion, formatResult } from 'src/utils/format';
-import DatacentersTreemapChart from 'src/components/results/DatacentersTreemapChart.vue';
+import DatacentersBarChart from 'src/components/results/DatacentersBarChart.vue';
 import ComputationResultDisplay from 'src/components/ComputationResultDisplay.vue';
 
 const surveyResults = useSurveyResultsStore();

@@ -36,8 +36,9 @@ const props = withDefaults(
         groups: EmbodiedGroup[];
         grandTotal: number | null;
         variant?: 'element' | 'category';
+        interactive?: boolean;
     }>(),
-    { variant: 'category' },
+    { variant: 'category', interactive: false },
 );
 
 const { t } = useI18n();
@@ -128,8 +129,8 @@ const chartOption = computed<ECOption>(() => ({
             bottom: 35,
             data: chartData.value,
             leafDepth: 1,
-            roam: true,
-            nodeClick: 'zoomToNode',
+            roam: props.interactive,
+            nodeClick: props.interactive ? 'zoomToNode' : false,
             breadcrumb: { show: false },
             label: {
                 show: true,
