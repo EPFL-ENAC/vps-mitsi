@@ -27,7 +27,6 @@ export default {
         'Your draft is automatically saved in this browser. Export a JSON file to keep a copy or transfer it to another machine.',
     // --- Main layout (header, nav rail, footer) ---
     mainMenuAriaLabel: 'Menu',
-    mainLogoAlt: 'EPFL',
     mainBrand: 'MITSI',
     mainTagline: 'IT service carbon impact assessment',
     mainSaveFailed: 'Could not save the draft in this browser. Try saving again.',
