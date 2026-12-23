@@ -10,11 +10,9 @@
                     :aria-label="$t('mainMenuAriaLabel')"
                     @click="leftDrawerOpen = !leftDrawerOpen"
                 />
-                <q-toolbar-title class="header-brand text-weight-medium">
-                    <img :src="epflLogoUrl" :alt="$t('mainLogoAlt')" class="header-brand__logo" />
+                <q-toolbar-title class="text-weight-medium">
                     <span class="text-weight-bold">{{ $t('mainBrand') }}</span>
                 </q-toolbar-title>
-                <q-space />
                 <span class="text-caption text-grey-7 q-mr-sm gt-xs">
                     {{ $t('mainTagline') }}
                 </span>
@@ -301,7 +299,6 @@ const surveyData = useSurveyDataStore();
 const surveyResults = useSurveyResultsStore();
 
 const { t, locale } = useI18n();
-const epflLogoUrl = `${import.meta.env.BASE_URL}epfl.svg`;
 
 const leftDrawerOpen = ref(false);
 /** Controls the modal that collects export metadata before downloading. */
@@ -489,15 +486,6 @@ function formatTimeAgo(ts: number): string {
 
 /* Shrink header brand and button padding on phones (< 600px) so all actions fit. */
 @media (max-width: 599px) {
-    .header-brand {
-        gap: 4px;
-    }
-
-    .header-brand__logo {
-        height: 16px;
-        padding-right: 0.5em;
-    }
-
     .q-toolbar .q-btn {
         padding: 4px 6px;
     }
